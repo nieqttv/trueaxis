@@ -11,14 +11,14 @@
         UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
 
     <WindowChrome.WindowChrome>
-        <WindowChrome CaptionHeight="64" ResizeBorderThickness="6" GlassFrameThickness="0,0,0,1"
+        <WindowChrome CaptionHeight="48" ResizeBorderThickness="6" GlassFrameThickness="0,0,0,1"
                       CornerRadius="0" UseAeroCaptionButtons="False"/>
     </WindowChrome.WindowChrome>
 
     <Grid x:Name="Root" Background="{DynamicResource Bg}">
         <Grid x:Name="Shell">
             <Grid.RowDefinitions>
-                <RowDefinition Height="64"/>
+                <RowDefinition Height="48"/>
                 <RowDefinition Height="44"/>
                 <RowDefinition Height="*"/>
                 <RowDefinition Height="38"/>
@@ -30,24 +30,24 @@
                     <Path Style="{StaticResource Ico}" Data="{StaticResource I.Wheel}" StrokeThickness="1.5" TextElement.Foreground="{DynamicResource Text}">
                         <Path.LayoutTransform><ScaleTransform ScaleX="1.25" ScaleY="1.25"/></Path.LayoutTransform>
                     </Path>
-                    <TextBlock Text="TrueAxis" FontSize="20" FontWeight="SemiBold" Margin="10,0,0,1" VerticalAlignment="Center"/>
+                    <TextBlock Text="TrueAxis" FontSize="18" FontWeight="SemiBold" Margin="10,0,0,1" VerticalAlignment="Center"/>
                     <TextBlock x:Name="VersionText" Style="{StaticResource T.Muted}" Margin="8,4,0,0" VerticalAlignment="Center"/>
                 </StackPanel>
 
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
-                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Height="64" Margin="0,0,10,0">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Height="48" Margin="0,0,10,0">
                         <Button x:Name="ThemeButton" Style="{StaticResource IconBtn}" VerticalAlignment="Center" Click="Theme_Click"
                                 WindowChrome.IsHitTestVisibleInChrome="True">
                             <Path x:Name="ThemeIcon" Style="{StaticResource Ico}" Data="{StaticResource I.Moon}"/>
                         </Button>
-                        <Button x:Name="ActivateButton" Width="112" Height="34" Margin="8,0,0,0" VerticalAlignment="Center"
+                        <Button x:Name="ActivateButton" Width="104" Height="30" Margin="8,0,0,0" VerticalAlignment="Center"
                                 Click="Activate_Click" WindowChrome.IsHitTestVisibleInChrome="True"/>
                     </StackPanel>
                     <!-- Caption buttons as in TM Trainer: flush, the full header height, close turns red -->
-                    <Button Style="{StaticResource CapBtn}" Height="64" Click="Min_Click" ToolTip="Minimize" WindowChrome.IsHitTestVisibleInChrome="True">
+                    <Button Style="{StaticResource CapBtn}" Height="48" Click="Min_Click" ToolTip="Minimize" WindowChrome.IsHitTestVisibleInChrome="True">
                         <Path Style="{StaticResource Ico}" Data="{StaticResource I.Min}" StrokeThickness="1.1"/>
                     </Button>
-                    <Button Style="{StaticResource CapBtn.Close}" Height="64" Click="Close_Click" ToolTip="Close" WindowChrome.IsHitTestVisibleInChrome="True">
+                    <Button Style="{StaticResource CapBtn.Close}" Height="48" Click="Close_Click" ToolTip="Close" WindowChrome.IsHitTestVisibleInChrome="True">
                         <Path Style="{StaticResource Ico}" Data="{StaticResource I.Close}" StrokeThickness="1.1"/>
                     </Button>
                 </StackPanel>
