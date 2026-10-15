@@ -49,6 +49,10 @@ public partial class DrivePage : UserControl
         }
         DeviceCombo.SelectedIndex = _b.CurrentDeviceIndex < _b.Devices.Count ? _b.CurrentDeviceIndex : -1;
         ProfileCombo.SelectedItem = _b.CurrentProfile;
+        // Profiles are axis layouts of real controllers; the mouse has none
+        ProfilePanel.Visibility = _b.MouseSelected ? Visibility.Collapsed : Visibility.Visible;
+        Grid.SetColumnSpan(DevicePanel, _b.MouseSelected ? 3 : 1);
+        InvertRow.Visibility = _b.MouseSelected ? Visibility.Collapsed : Visibility.Visible;
         _sync = false;
     }
 
@@ -74,6 +78,7 @@ public partial class DrivePage : UserControl
         _b.SelectProfile(p);
     }
 
+    void Curve_Click(object sender, RoutedEventArgs e) => MainWindow.Instance.ShowSheet(new CurveSheet());
     void Refresh_Click(object sender, RoutedEventArgs e) => _b?.RefreshDevices();
     void Inspector_Click(object sender, RoutedEventArgs e) => MainWindow.Instance.ShowSheet(new InspectorSheet());
     void InvertGas_Click(object sender, RoutedEventArgs e) => _b?.SetInvertGas(((CheckBox)sender).IsChecked == true);

@@ -63,6 +63,7 @@ public static class Shot
             "NeutralSheet" => new NeutralSheet(),
             "CustomMacroSheet" => new CustomMacroSheet(),
             "HardwareSheet" => new HardwareSheet(),
+            "CurveSheet" => new CurveSheet(),
             _ => null,
         };
         // In live mode the sheet opens once the device is picked

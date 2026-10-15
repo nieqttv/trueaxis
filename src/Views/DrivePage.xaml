@@ -11,11 +11,11 @@
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
-            <StackPanel>
+            <StackPanel x:Name="DevicePanel">
                 <TextBlock Text="DEVICE" Style="{StaticResource T.Label}"/>
                 <ComboBox x:Name="DeviceCombo" SelectionChanged="Device_Changed"/>
             </StackPanel>
-            <StackPanel Grid.Column="2">
+            <StackPanel x:Name="ProfilePanel" Grid.Column="2">
                 <TextBlock Text="PROFILE" Style="{StaticResource T.Label}"/>
                 <ComboBox x:Name="ProfileCombo" ItemsSource="{Binding ProfileNames}" SelectionChanged="Profile_Changed"
                           ToolTip="{Binding ProfileDescription}"/>
@@ -40,7 +40,7 @@
             <v:AxisBar x:Name="ClutchBar" Label="Clutch" Margin="0,4,0,0"
                        Visibility="{Binding ClutchMapped, Converter={StaticResource Vis}}"/>
 
-            <WrapPanel HorizontalAlignment="Center" Margin="0,14,0,0">
+            <WrapPanel x:Name="InvertRow" HorizontalAlignment="Center" Margin="0,14,0,0">
                 <CheckBox Style="{StaticResource Check}" Content="Invert gas" IsChecked="{Binding InvertGas, Mode=OneWay}" Click="InvertGas_Click"/>
                 <CheckBox Style="{StaticResource Check}" Content="Invert brake" Margin="24,0,0,0" IsChecked="{Binding InvertBrake, Mode=OneWay}" Click="InvertBrake_Click"/>
                 <CheckBox Style="{StaticResource Check}" Content="Invert clutch" Margin="24,0,0,0" IsChecked="{Binding InvertClutch, Mode=OneWay}"
@@ -85,5 +85,8 @@
             <TextBlock Grid.Column="1" Style="{StaticResource Value}" HorizontalAlignment="Right"
                        Text="{Binding Deadzone, StringFormat={}{0:P0}}"/>
         </Grid>
+        <Border Style="{StaticResource Line}"/>
+        <Button Style="{StaticResource Row}" Content="Steering curve" Tag="{Binding CurveLabel}" Click="Curve_Click"
+                ToolTip="How steering input turns into output, from presets or your own points"/>
     </StackPanel>
 </UserControl>

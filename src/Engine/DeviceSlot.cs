@@ -20,6 +20,7 @@ public sealed class DeviceSlot
     public bool DeadzoneEnabled;
     public double Deadzone;
     public string SensitivityCurve = "linear";
+    public List<CurvePoint>? CurvePoints;
     public int SteeringRange = 900;
     public double CenterSpring;
     public double CenterSpringWidth = 0.05;
@@ -48,6 +49,7 @@ public sealed class DeviceSlot
         ["deadzone_enabled"] = DeadzoneEnabled,
         ["deadzone"] = Deadzone,
         ["sensitivity_curve"] = SensitivityCurve,
+        ["curve_points"] = CurvePoints == null ? null : Curves.ToJson(CurvePoints),
         ["steering_range"] = (long)SteeringRange,
         ["center_spring"] = CenterSpring,
         ["center_spring_width"] = CenterSpringWidth,
@@ -79,6 +81,7 @@ public sealed class DeviceSlot
             DeadzoneEnabled = d.Bool("deadzone_enabled"),
             Deadzone = d.Num("deadzone"),
             SensitivityCurve = d.Str("sensitivity_curve", "linear"),
+            CurvePoints = Curves.Normalize(d["curve_points"]),
             SteeringRange = d.Int("steering_range", 900),
             CenterSpring = d.Num("center_spring"),
             CenterSpringWidth = d.Num("center_spring_width", 0.05),

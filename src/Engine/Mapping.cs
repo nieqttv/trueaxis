@@ -104,6 +104,8 @@ public sealed class MapConfig
     public bool Square;
     public double SquareArea = 0.5;
     public string Curve = "linear";
+    /// <summary>The steering curve sampled over 0..1, so the output step never evaluates the spline.</summary>
+    public double[] CurveLut = Curves.Lut("linear", null);
     public bool InvertGas, InvertBrake;
     public Dictionary<string, PedalCal> Pedals = new();
     public int NeutralButton = -1;
@@ -118,12 +120,14 @@ public sealed class MapConfig
         public readonly int Index;
         public readonly ushort XboxBit;
         public readonly ushort Key;
+        public readonly Profiles.Special Special;
 
-        public ButtonOut(int index, ushort bit, ushort key)
+        public ButtonOut(int index, ushort bit, ushort key, Profiles.Special special = Profiles.Special.None)
         {
             Index = index;
             XboxBit = bit;
             Key = key;
+            Special = special;
         }
     }
 
@@ -135,6 +139,7 @@ public sealed class MapConfig
             if (!int.TryParse(kv.Key, out var idx) || idx < 0) continue;
             if (Profiles.XboxBits.TryGetValue(kv.Value, out var bit)) list.Add(new ButtonOut(idx, bit, 0));
             else if (Profiles.KeyCodes.TryGetValue(kv.Value, out var vk)) list.Add(new ButtonOut(idx, 0, vk));
+            else if (Profiles.Specials.TryGetValue(kv.Value, out var special)) list.Add(new ButtonOut(idx, 0, 0, special));
         }
         return list.ToArray();
     }
@@ -169,18 +174,34 @@ public static class Mapper
         return v >= 0 ? scaled : -scaled;
     }
 
-    public static double Curve(double v, string curve)
+    /// <summary>The steering curve, mirrored for the other side. No input stays no output.</summary>
+    public static double Curve(double v, double[] lut)
     {
-        var sign = v >= 0 ? 1 : -1;
-        var x = Math.Abs(v);
-        var r = curve switch
+        var x = Math.Min(1, Math.Abs(v));
+        if (x == 0) return 0;
+        var f = x * (lut.Length - 1);
+        var i = Math.Min((int)f, lut.Length - 2);
+        var r = lut[i] + (lut[i + 1] - lut[i]) * (f - i);
+        return v >= 0 ? r : -r;
+    }
+
+    /// <summary>Buttons held on the trigger and full-lock outputs. Steer is -1, 0 or 1; both sides together cancel out.</summary>
+    public static (bool Gas, bool Brake, int Steer) Held(bool[] buttons, MapConfig c, HashSet<int>? suppressed = null)
+    {
+        bool gas = false, brake = false, left = false, right = false;
+        foreach (var b in c.Buttons)
         {
-            "smooth" => Math.Pow(x, 0.7),
-            "aggressive" => Math.Pow(x, 1.5),
-            "s-curve" => x < 0.5 ? 2 * x * x : 1 - 2 * (1 - x) * (1 - x),
-            _ => x,
-        };
-        return sign * r;
+            if (b.Special == Profiles.Special.None || b.Index >= buttons.Length || !buttons[b.Index]) continue;
+            if (suppressed != null && suppressed.Contains(b.Index)) continue;
+            switch (b.Special)
+            {
+                case Profiles.Special.RightTrigger: gas = true; break;
+                case Profiles.Special.LeftTrigger: brake = true; break;
+                case Profiles.Special.SteerLeft: left = true; break;
+                case Profiles.Special.SteerRight: right = true; break;
+            }
+        }
+        return (gas, brake, (right ? 1 : 0) - (left ? 1 : 0));
     }
 
     static bool Pressed(bool[] buttons, int index) => index >= 0 && index < buttons.Length && buttons[index];
@@ -209,7 +230,7 @@ public static class Mapper
     public static double Steer(double raw, bool[] buttons, MapConfig c, SteerToggle t, bool output)
     {
         var s = Square(Deadzone(raw, c), c);
-        if (output) s = Curve(s, c.Curve);
+        if (output) s = Curve(s, c.CurveLut);
         s = Math.Max(-1, Math.Min(1, s));
         if (Pressed(buttons, c.NeutralButton)) return 0;
         return Limit(s, buttons, c, t, updateToggle: output);
@@ -224,18 +245,20 @@ public static class Mapper
     {
         var s = new PadState();
         var a = c.Axes;
-        if (a[0] < axes.Length)
-        {
-            var steer = Steer(axes[a[0]] * 2 - 1, buttons, c, t, output: true);
-            s.LeftX = (short)(int)(steer * 32767);
-        }
-        s.RightTrigger = (byte)(int)(255 * Pedals.Value("gas", axes, pedalAxes, c.Pedals, a, c.InvertGas));
-        s.LeftTrigger = (byte)(int)(255 * Pedals.Value("brake", axes, pedalAxes, c.Pedals, a, c.InvertBrake));
+        var held = Held(buttons, c, suppressed);
+        var steer = 0.0;
+        if (a[0] < axes.Length) steer = Steer(axes[a[0]] * 2 - 1, buttons, c, t, output: true);
+        if (held.Steer != 0) steer = Limit(Pressed(buttons, c.NeutralButton) ? 0 : held.Steer, buttons, c, t, updateToggle: false);
+        s.LeftX = (short)(int)(steer * 32767);
+        var gas = held.Gas ? 1 : Pedals.Value("gas", axes, pedalAxes, c.Pedals, a, c.InvertGas);
+        var brake = held.Brake ? 1 : Pedals.Value("brake", axes, pedalAxes, c.Pedals, a, c.InvertBrake);
+        s.RightTrigger = (byte)(int)(255 * gas);
+        s.LeftTrigger = (byte)(int)(255 * brake);
         s.RightY = (short)(int)(32767 * Pedals.Value("clutch", axes, pedalAxes, c.Pedals, a));
 
         foreach (var b in c.Buttons)
         {
-            if (b.Index >= buttons.Length) continue;
+            if (b.Index >= buttons.Length || b.Special != Profiles.Special.None) continue;
             var down = buttons[b.Index] && (suppressed == null || !suppressed.Contains(b.Index));
             if (b.XboxBit != 0)
             {

@@ -23,6 +23,8 @@ public sealed class Joy
     public int NumButtons { get; internal set; }
     public int NumHats { get; internal set; }
     public bool Attached { get; internal set; } = true;
+    /// <summary>The mouse and keyboard, filled by <see cref="MouseInput"/> instead of SDL.</summary>
+    public bool Virtual { get; internal set; }
 
     /// <summary>Axis values 0..1 (rest 0.5) and button states, as 4.x read them.</summary>
     public void Snapshot(ref double[] axes, ref bool[] buttons)
@@ -53,6 +55,16 @@ public sealed class Joy
             if (_buttons.Length != NumButtons) _buttons = new bool[NumButtons];
             for (var i = 0; i < _axes.Length; i++) _axes[i] = (Sdl.SDL_JoystickGetAxis(h, i) / 32768.0 + 1) / 2;
             for (var i = 0; i < _buttons.Length; i++) _buttons[i] = Sdl.SDL_JoystickGetButton(h, i) != 0;
+        }
+    }
+
+    internal void ReadMouse()
+    {
+        lock (_gate)
+        {
+            if (_axes.Length != NumAxes) _axes = new double[NumAxes];
+            if (_buttons.Length != NumButtons) _buttons = new bool[NumButtons];
+            MouseInput.Instance.Read(_axes, _buttons);
         }
     }
 
@@ -156,6 +168,8 @@ public sealed class InputHub
             var name = Sdl.NameForIndex(i);
             names.Add(name.Length > 0 ? $"{name} (ID: {i})" : $"Device {i} (Error)");
         }
+        // Last, so saved indices of real controllers keep pointing at them
+        names.Add(MouseInput.DeviceName);
         return names;
     });
 
@@ -187,12 +201,41 @@ public sealed class InputHub
         return joy;
     });
 
+    /// <summary>The mouse and keyboard as a controller. Hooks run only while it is open.</summary>
+    public Joy OpenMouse() => Invoke(() =>
+    {
+        if (_open.TryGetValue(MouseId, out var existing))
+        {
+            existing.Refs++;
+            return existing;
+        }
+        MouseInput.Instance.Nudge = Wake;
+        MouseInput.Instance.Open();
+        var joy = new Joy
+        {
+            Refs = 1,
+            DeviceIndex = -1,
+            InstanceId = MouseId,
+            Name = MouseInput.DeviceName,
+            NumAxes = MouseInput.AxisCount,
+            NumButtons = MouseInput.ButtonCount,
+            Virtual = true,
+        };
+        joy.ReadMouse();
+        _open[MouseId] = joy;
+        _list.Add(joy);
+        return joy;
+    });
+
+    const int MouseId = -2;
+
     public void Close(Joy? joy)
     {
         if (joy == null) return;
         Invoke(() =>
         {
             if (--joy.Refs > 0) return;
+            if (joy.Virtual) MouseInput.Instance.Close();
             _open.Remove(joy.InstanceId);
             _list.Remove(joy);
             if (joy.Handle != IntPtr.Zero) Sdl.SDL_JoystickClose(joy.Handle);
@@ -295,6 +338,11 @@ public sealed class InputHub
         for (var i = _list.Count - 1; i >= 0; i--)
         {
             var j = _list[i];
+            if (j.Virtual)
+            {
+                j.ReadMouse();
+                continue;
+            }
             if (Sdl.SDL_JoystickGetAttached(j.Handle) == 0)
             {
                 j.Attached = false;

@@ -81,6 +81,9 @@ public sealed partial class Backend
         _deadzoneEnabled = s.Bool("deadzone_enabled");
         _deadzone = s.Num("deadzone");
         _curve = s.Str("sensitivity_curve", "linear");
+        _curvePoints = Curves.Normalize(s["curve_points"]);
+        _mouse = MouseSettings.FromJson(s.Obj("mouse_mode"));
+        MouseInput.Instance.Settings = _mouse.Clone();
         if (s.Has("theme_mode"))
         {
             var t = s.Str("theme_mode").Trim().ToLowerInvariant();
@@ -157,6 +160,8 @@ public sealed partial class Backend
             s["deadzone_enabled"] = _deadzoneEnabled;
             s["deadzone"] = _deadzone;
             s["sensitivity_curve"] = _curve;
+            s["curve_points"] = _curvePoints == null ? null : Curves.ToJson(_curvePoints);
+            s["mouse_mode"] = _mouse.ToJson();
             s["theme_mode"] = _themeMode;
             s["steering_range"] = (long)_steeringRange;
             s["center_spring"] = _centerSpring;
@@ -212,6 +217,7 @@ public sealed partial class Backend
         s.DeadzoneEnabled = _deadzoneEnabled;
         s.Deadzone = _deadzone;
         s.SensitivityCurve = _curve;
+        s.CurvePoints = _curvePoints == null ? null : new List<CurvePoint>(_curvePoints);
         s.SteeringRange = _steeringRange;
         s.CenterSpring = _centerSpring;
         s.CenterSpringWidth = _centerSpringWidth;
@@ -238,6 +244,7 @@ public sealed partial class Backend
         _deadzoneEnabled = s.DeadzoneEnabled;
         _deadzone = s.Deadzone;
         _curve = s.SensitivityCurve;
+        _curvePoints = s.CurvePoints == null ? null : new List<CurvePoint>(s.CurvePoints);
         _steeringRange = s.SteeringRange;
         _centerSpring = s.CenterSpring;
         _centerSpringWidth = s.CenterSpringWidth;
@@ -292,7 +299,7 @@ public sealed partial class Backend
     {
         "auto_start", "start_minimized", "invert_gas", "invert_brake", "pedal_calibration", "steering_axis",
         "user_steering_axes", "user_pedal_calibrations", "square_input", "square_area", "deadzone_enabled", "deadzone",
-        "sensitivity_curve", "theme_mode", "steering_range", "center_spring", "center_spring_width", "center_spring_ramp",
+        "sensitivity_curve", "curve_points", "mouse_mode", "theme_mode", "steering_range", "center_spring", "center_spring_width", "center_spring_ramp",
         "center_spring_ramp_width", "neutral_steering_button", "steering_action_button", "steering_action_max_percent",
         "steering_action_mode", "current_profile", "user_profile_overrides", "user_button_overrides", "user_configured_devices",
     };

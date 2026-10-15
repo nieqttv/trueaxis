@@ -77,6 +77,7 @@
                 <Grid Margin="0,14,0,20">
                     <v:DrivePage x:Name="DrivePage"/>
                     <v:WheelPage x:Name="WheelPage" Visibility="Collapsed"/>
+                    <v:MousePage x:Name="MousePage" Visibility="Collapsed"/>
                     <v:SetupPage x:Name="SetupPage" Visibility="Collapsed"/>
                 </Grid>
             </ScrollViewer>

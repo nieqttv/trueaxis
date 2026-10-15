@@ -10,7 +10,9 @@
                 <StackPanel x:Name="Rows"/>
             </ScrollViewer>
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,18,0,0">
-                <Button Style="{StaticResource Btn}" Content="Auto-configure" Click="Auto_Click" ToolTip="Run the setup wizard: pedals, then buttons"/>
+                <Button x:Name="AutoButton" Style="{StaticResource Btn}" Content="Auto-configure" Click="Auto_Click" ToolTip="Run the setup wizard: pedals, then buttons"/>
+                <Button x:Name="AddKeyButton" Style="{StaticResource Btn}" Content="Add key" Click="AddKey_Click" Visibility="Collapsed"
+                        ToolTip="Press any key to give it an output"/>
                 <Button Style="{StaticResource Btn.Ghost}" Content="Cancel" MinWidth="84" Margin="8,0,0,0" Click="Close_Click"/>
                 <Button Style="{StaticResource Btn.Primary}" Content="Save" MinWidth="96" Margin="8,0,0,0" Click="Close_Click"/>
             </StackPanel>

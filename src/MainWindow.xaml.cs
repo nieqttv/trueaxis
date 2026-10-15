@@ -228,6 +228,7 @@ public partial class MainWindow : Window
                 break;
             case "":
             case null:
+                SyncTabs();
                 SyncHeader();
                 SyncFooter();
                 SyncStatus();
@@ -321,12 +322,26 @@ public partial class MainWindow : Window
     void Tab_Checked(object sender, RoutedEventArgs e)
     {
         if (DrivePage == null) return;
-        DrivePage.Visibility = TabDrive.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
-        WheelPage.Visibility = TabWheel.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
-        SetupPage.Visibility = TabSetup.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        ShowPages();
         Scroller.ScrollToTop();
-        var page = TabDrive.IsChecked == true ? (UIElement)DrivePage : TabWheel.IsChecked == true ? WheelPage : SetupPage;
+        var page = TabDrive.IsChecked == true ? DrivePage : TabWheel.IsChecked == true ? (Backend.MouseSelected ? MousePage : WheelPage) : (UIElement)SetupPage;
         page.BeginAnimation(OpacityProperty, new DoubleAnimation(0.35, 1, TimeSpan.FromMilliseconds(180)) { EasingFunction = new QuadraticEase() });
+    }
+
+    void ShowPages()
+    {
+        var mouse = Backend.MouseSelected;
+        DrivePage.Visibility = TabDrive.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        WheelPage.Visibility = TabWheel.IsChecked == true && !mouse ? Visibility.Visible : Visibility.Collapsed;
+        MousePage.Visibility = TabWheel.IsChecked == true && mouse ? Visibility.Visible : Visibility.Collapsed;
+        SetupPage.Visibility = TabSetup.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    /// <summary>The second tab is the wheel's hardware, or the mouse's settings while the mouse is the device.</summary>
+    void SyncTabs()
+    {
+        TabWheel.Content = Backend.MouseSelected ? "Mouse" : "Wheel";
+        ShowPages();
     }
 
     void Export_Click(object sender, RoutedEventArgs e)

@@ -45,6 +45,8 @@ public sealed partial class Backend : INotifyPropertyChanged
     bool _deadzoneEnabled;
     double _deadzone;
     string _curve = "linear";
+    List<CurvePoint>? _curvePoints;
+    MouseSettings _mouse = new();
     int _steeringRange = 900;
     double _centerSpring;
     double _centerSpringWidth = 0.05;
@@ -295,20 +297,32 @@ public sealed partial class Backend : INotifyPropertyChanged
     public string ButtonName(int index)
     {
         var key = index.ToString();
+        if (MouseSelected)
+            return _buttonMapping.TryGetValue(key, out var mm) ? $"{MouseInput.Name(index)} ({mm})" : MouseInput.Name(index);
         return _buttonMapping.TryGetValue(key, out var m) ? $"Btn {key} ({m})" : $"Button {key}";
     }
+
+    /// <summary>The bare name of an input: "BTN 3" on a controller, "Left click" or "W" on the mouse and keyboard.</summary>
+    public string InputName(int index) => MouseSelected ? MouseInput.Name(index) : "BTN " + index;
+
+    static Joy? OpenEntry(string entry, int index) =>
+        entry == MouseInput.DeviceName ? InputHub.Instance.OpenMouse() : InputHub.Instance.Open(DeviceIdOf(entry, index));
 
     /// <summary>Freeze the current settings for the input thread.</summary>
     void Publish()
     {
+        var mouse = MouseSelected;
+        if (mouse) PublishMouse();
         _config = new MapConfig
         {
-            Axes = Profiles.Axes(_currentProfile, _steeringAxis),
+            // The mouse has no pedal axes; gas and brake come from buttons unless an axis is assigned
+            Axes = mouse ? new[] { Math.Max(0, _steeringAxis), int.MaxValue, int.MaxValue } : Profiles.Axes(_currentProfile, _steeringAxis),
             DeadzoneEnabled = _deadzoneEnabled,
             Deadzone = _deadzone,
             Square = _square,
             SquareArea = _squareArea,
             Curve = (_curve ?? "linear").ToLowerInvariant(),
+            CurveLut = Curves.Lut((_curve ?? "linear").ToLowerInvariant(), _curvePoints),
             InvertGas = _invertGas,
             InvertBrake = _invertBrake,
             Pedals = Pedals.Copy(_pedalCal),

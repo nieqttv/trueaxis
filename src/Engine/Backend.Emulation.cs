@@ -76,9 +76,11 @@ public sealed partial class Backend
             _combined = slot.CombinedMode;
             _emulating = true;
         });
+        if (joy.Virtual) MouseInput.Instance.SetEmulating(true);
         InputHub.Instance.Active = true;
         Notify(nameof(Running));
-        Status("Active: Emulating controller", Tone.Success);
+        if (joy.Virtual && MousePauseKey != "Not set") Status($"Active: {MousePauseKey} pauses", Tone.Success);
+        else Status("Active: Emulating controller", Tone.Success);
         Reassert(pulse: true);
     }
 
@@ -88,6 +90,7 @@ public sealed partial class Backend
     {
         if (!_running) return;
         _running = false;
+        MouseInput.Instance.SetEmulating(false);
         InputHub.Instance.Invoke(() =>
         {
             _emulating = false;
@@ -176,11 +179,13 @@ public sealed partial class Backend
         var map = c.Axes;
         var steer = 0.5;
         if (map[0] < axes.Length) steer = (Mapper.Steer(axes[map[0]] * 2 - 1, buttons, c, _toggle, output: false) + 1) / 2;
+        var held = Mapper.Held(buttons, c);
+        if (held.Steer != 0) steer = (held.Steer + 1) / 2.0;
         double[]? pedals = null;
         if (_slots[_activeSlot].CombinedMode) pedals = _pedalJoy?.Snapshot().Axes ?? Array.Empty<double>();
         return (steer,
-            Pedals.Value("gas", axes, pedals, c.Pedals, map, c.InvertGas),
-            Pedals.Value("brake", axes, pedals, c.Pedals, map, c.InvertBrake),
+            held.Gas ? 1 : Pedals.Value("gas", axes, pedals, c.Pedals, map, c.InvertGas),
+            held.Brake ? 1 : Pedals.Value("brake", axes, pedals, c.Pedals, map, c.InvertBrake),
             Pedals.Value("clutch", axes, pedals, c.Pedals, map));
     }
 

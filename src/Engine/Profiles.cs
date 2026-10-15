@@ -210,6 +210,14 @@ public static class Profiles
     /// <summary>The default button mapping for a device, or null when no default is known.</summary>
     public static Dictionary<string, string>? DefaultButtonsFor(string deviceName)
     {
+        // rlm2c's Trackmania setup: left click accelerates, right click brakes, the key under Esc pauses
+        if (deviceName == MouseInput.DeviceName)
+            return new Dictionary<string, string>
+            {
+                ["0"] = RightTrigger,
+                ["1"] = LeftTrigger,
+                [(MouseInput.KeyBase + 0xC0).ToString()] = PauseMouse,
+            };
         var n = (deviceName ?? "").ToLowerInvariant();
         string? key =
             n.Contains("dualsense") ? "dualsense" :
@@ -232,6 +240,26 @@ public static class Profiles
     public const string Disabled = "DISABLED";
     public const string XboxHeader = "--- XBOX BUTTONS ---";
     public const string KeyHeader = "--- KEYBOARD KEYS ---";
+    public const string MouseHeader = "--- MOUSE ---";
+    public const string RightTrigger = "RT (R2)";
+    public const string LeftTrigger = "LT (L2)";
+    public const string SteerLeft = "Steer Left";
+    public const string SteerRight = "Steer Right";
+    public const string PauseMouse = "Pause mouse";
+    public const string CenterMouse = "Center mouse";
+
+    /// <summary>Outputs that are not a button bit or a key: full triggers, full lock, and the mouse controls.</summary>
+    public enum Special : byte { None, RightTrigger, LeftTrigger, SteerLeft, SteerRight, PauseMouse, CenterMouse }
+
+    public static readonly Dictionary<string, Special> Specials = new()
+    {
+        [RightTrigger] = Special.RightTrigger,
+        [LeftTrigger] = Special.LeftTrigger,
+        [SteerLeft] = Special.SteerLeft,
+        [SteerRight] = Special.SteerRight,
+        [PauseMouse] = Special.PauseMouse,
+        [CenterMouse] = Special.CenterMouse,
+    };
 
     public static readonly string[] OutputNames = BuildOutputNames();
 
@@ -242,6 +270,7 @@ public static class Profiles
             Disabled, XboxHeader,
             "A (Cross)", "B (Circle)", "X (Square)", "Y (Triangle)", "LB (L1)", "RB (R1)", "Back (Share)", "Start (Options)",
             "LThumb (L3)", "RThumb (R3)", "Guide (PS)", "DPad Up", "DPad Down", "DPad Left", "DPad Right",
+            RightTrigger, LeftTrigger, SteerLeft, SteerRight,
             KeyHeader,
             "Key: Space", "Key: Enter", "Key: Shift", "Key: Ctrl", "Key: Alt", "Key: Tab", "Key: Esc",
         };
@@ -249,6 +278,7 @@ public static class Profiles
         for (var c = 'A'; c <= 'Z'; c++) names.Add("Key: " + c);
         for (var f = 1; f <= 12; f++) names.Add("Key: F" + f);
         names.AddRange(new[] { "Key: Up Arrow", "Key: Down Arrow", "Key: Left Arrow", "Key: Right Arrow" });
+        names.AddRange(new[] { MouseHeader, PauseMouse, CenterMouse });
         return names.ToArray();
     }
 
@@ -289,5 +319,5 @@ public static class Profiles
         return k;
     }
 
-    public static bool IsHeader(string name) => name == XboxHeader || name == KeyHeader;
+    public static bool IsHeader(string name) => name == XboxHeader || name == KeyHeader || name == MouseHeader;
 }

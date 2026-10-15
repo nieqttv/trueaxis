@@ -179,7 +179,7 @@ public sealed partial class Backend
         _joy = null;
         try
         {
-            _joy = InputHub.Instance.Open(DeviceIdOf(_devices[index], index));
+            _joy = OpenEntry(_devices[index], index);
             if (_joy == null) throw new InvalidOperationException("Device not available");
         }
         catch (Exception e)
@@ -370,7 +370,8 @@ public sealed partial class Backend
         var list = new List<int>();
         if (_joy == null) return list;
         var (_, buttons) = _joy.Snapshot();
-        for (var i = 0; i < buttons.Length; i++)
+        // On the mouse, a left click is how the capture dialogs themselves are used
+        for (var i = _joy.Virtual ? 1 : 0; i < buttons.Length; i++)
             if (buttons[i]) list.Add(i);
         return list;
     }
@@ -579,7 +580,7 @@ public sealed partial class Backend
         if (!slot.CombinedMode || slot.CombinedPedalDeviceName.Length == 0) return null;
         var i = _devices.FindIndex(e => DeviceNameOf(e) == slot.CombinedPedalDeviceName);
         if (i < 0) return null;
-        try { return InputHub.Instance.Open(DeviceIdOf(_devices[i], i)); }
+        try { return OpenEntry(_devices[i], i); }
         catch (Exception e)
         {
             Log.Write("Pedal device: " + e.Message);
