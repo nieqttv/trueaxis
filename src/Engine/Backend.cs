@@ -130,7 +130,7 @@ public sealed partial class Backend : INotifyPropertyChanged
         After(1500, () => Reassert(pulse: true));
         After(1800, ConsumeUpdateState);
         After(_autoStart ? 1500 : 12000, ApplyAutoStart);
-        After(3000, () => CheckForUpdates(quiet: false));
+        After(3000, () => CheckForUpdates(quiet: true));
         After(5200, SendStartupTelemetry);
         Every(TimeSpan.FromMinutes(5), () => CheckForUpdates(quiet: true));
         Every(TimeSpan.FromMinutes(5), SendPresenceTelemetry);

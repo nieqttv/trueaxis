@@ -28,9 +28,6 @@
         <Setter Property="SnapsToDevicePixels" Value="True"/>
     </Style>
 
-    <!-- Close button without the red hover -->
-    <Style x:Key="CapBtn.Plain" TargetType="Button" BasedOn="{StaticResource CapBtn}"/>
-
     <!-- Underlined tab -->
     <Style x:Key="Tab" TargetType="RadioButton">
         <Setter Property="FontSize" Value="13"/>

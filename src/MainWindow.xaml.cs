@@ -289,12 +289,14 @@ public partial class MainWindow : Window
         ToolTipService.SetShowOnDisabled(MinimizedToggle, true);
         TrayToggle.IsChecked = Backend.HideToTray;
         TrayToggle.ToolTip = "Minimize to tray: " + (Backend.HideToTray ? "on" : "off");
-        // Always there: checks when clicked, turns green and installs once an update is known
-        var ready = Backend.UpdateAvailable && !Backend.UpdateBusy;
+        // Only there when a newer build is out; one click installs it
+        var show = Backend.UpdateAvailable || Backend.UpdateBusy;
+        UpdateButton.Visibility = UpdateSep.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
         UpdateButton.IsEnabled = !Backend.UpdateBusy;
-        if (ready) UpdateButton.SetResourceReference(ForegroundProperty, "Success");
-        else UpdateButton.ClearValue(ForegroundProperty);
-        UpdateButton.ToolTip = Backend.UpdateBusy ? "Updating..." : ready ? $"Install v{Backend.LatestVersion}" : "Check for updates";
+        UpdateDot.Visibility = Backend.UpdateBusy ? Visibility.Collapsed : Visibility.Visible;
+        UpdateBar.Visibility = Backend.UpdateBusy ? Visibility.Visible : Visibility.Collapsed;
+        UpdateFill.Width = 18 * Math.Max(0, Math.Min(1, Backend.UpdateProgress));
+        UpdateButton.ToolTip = Backend.UpdateBusy ? "Updating" : "Update to v" + Backend.LatestVersion;
         // The line sweeps smoothly toward the download progress
         var to = Backend.UpdateBusy ? ActualWidth * Backend.UpdateProgress : 0;
         if (to <= 0) UpdateLine.BeginAnimation(WidthProperty, null);
