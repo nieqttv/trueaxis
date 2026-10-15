@@ -50,7 +50,8 @@ public static class Shot
         window.Show();
         if (args.Contains("wheel")) window.TabWheel.IsChecked = true;
         if (args.Contains("setup")) window.TabSetup.IsChecked = true;
-        Sheet? sheet = args.FirstOrDefault(a => a.EndsWith("Sheet", StringComparison.Ordinal)) switch
+        // Built when it opens, so it shows the device picked by then
+        Func<Sheet?> make = () => args.FirstOrDefault(a => a.EndsWith("Sheet", StringComparison.Ordinal)) switch
         {
             "InspectorSheet" => new InspectorSheet(),
             "ButtonsSheet" => new ButtonsSheet(),
@@ -64,10 +65,22 @@ public static class Shot
             "HardwareSheet" => new HardwareSheet(),
             _ => null,
         };
-        if (sheet != null) window.ShowSheet(sheet);
+        // In live mode the sheet opens once the device is picked
+        if (!live) Open();
+        else
+        {
+            var later = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(1300) };
+            later.Tick += (_, _) => { later.Stop(); Open(); };
+            later.Start();
+        }
+
+        void Open()
+        {
+            if (make() is { } sheet) window.ShowSheet(sheet);
+        }
 
         // Let fades finish before the capture
-        var wait = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(live ? 2000 : 600) };
+        var wait = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(live ? 2400 : 600) };
         wait.Tick += (_, _) =>
         {
             wait.Stop();
