@@ -279,7 +279,7 @@ public sealed class InputHub
                 try { Step(ref lastScan); }
                 catch (Exception e) { Log.Write("[INPUT] " + e.Message); }
             }
-            Wait(Active ? 1 : Visible ? 8 : 100);
+            Wait(Active ? 1 : Visible ? 4 : 100);
         }
         if (Ready)
         {
@@ -329,7 +329,8 @@ public sealed class InputHub
             if (SetWaitableTimer(_timer, ref due, 0, IntPtr.Zero, IntPtr.Zero, false))
             {
                 if (_handles.Length == 0) _handles = new[] { _timer, _wake.SafeWaitHandle.DangerousGetHandle() };
-                WaitForMultipleObjects(2, _handles, false, (uint)(ms + 50));
+                // Raw input for SDL's helper window also ends the wait, so those controllers are read on arrival
+                MsgWaitForMultipleObjects(2, _handles, false, (uint)(ms + 50), QS_RAWINPUT);
                 return;
             }
         }
@@ -364,5 +365,6 @@ public sealed class InputHub
     [DllImport("user32.dll")] static extern IntPtr DispatchMessageW(ref MSG msg);
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern IntPtr CreateWaitableTimerExW(IntPtr attrs, string? name, uint flags, uint access);
     [DllImport("kernel32.dll")] static extern bool SetWaitableTimer(IntPtr timer, ref long due, int period, IntPtr completion, IntPtr arg, bool resume);
-    [DllImport("kernel32.dll")] static extern uint WaitForMultipleObjects(uint count, IntPtr[] handles, bool all, uint ms);
+    const uint QS_RAWINPUT = 0x0400;
+    [DllImport("user32.dll")] static extern uint MsgWaitForMultipleObjects(uint count, IntPtr[] handles, bool all, uint ms, uint wakeMask);
 }

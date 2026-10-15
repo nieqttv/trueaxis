@@ -20,7 +20,7 @@ public partial class MainWindow : Window
     public static MainWindow Instance { get; private set; } = null!;
     public Backend Backend { get; }
 
-    readonly DispatcherTimer _frame;
+    bool _framing;
     Tray? _tray;
     bool _quitting;
     Sheet? _sheet;
@@ -38,9 +38,6 @@ public partial class MainWindow : Window
         backend.ExitRequested += Quit;
         ThemeManager.Changed += SyncTheme;
 
-        // Live values: about 60 frames a second, only while they can be seen
-        _frame = new DispatcherTimer(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(16) };
-        _frame.Tick += (_, _) => OnFrame();
 
         SourceInitialized += (_, _) => OnSourceInitialized();
         IsVisibleChanged += (_, _) => SyncVisibility();
@@ -124,8 +121,7 @@ public partial class MainWindow : Window
     {
         var visible = IsVisible && WindowState != WindowState.Minimized;
         Backend.SetPreviewVisible(visible);
-        if (visible) _frame.Start();
-        else _frame.Stop();
+        SetFraming(visible);
     }
 
     /// <summary>Hand back pages the hidden window does not need; they come back when it is opened.</summary>
@@ -162,7 +158,7 @@ public partial class MainWindow : Window
     {
         if (_quitting) return;
         _quitting = true;
-        _frame.Stop();
+        SetFraming(false);
         try { Backend.PrepareExit(); }
         catch (Exception e) { Log.Write("[EXIT] " + e.Message); }
         InputHub.Instance.Stop();
@@ -181,6 +177,17 @@ public partial class MainWindow : Window
     }
 
     // ---- live values ----
+
+    // Live values follow the display's own frames (60, 144, 240 Hz...), only while they can be seen
+    void SetFraming(bool on)
+    {
+        if (on == _framing) return;
+        _framing = on;
+        if (on) CompositionTarget.Rendering += OnRendering;
+        else CompositionTarget.Rendering -= OnRendering;
+    }
+
+    void OnRendering(object? sender, EventArgs e) => OnFrame();
 
     void OnFrame()
     {

@@ -1,3 +1,4 @@
+using System.Linq;
 using System;
 using System.IO;
 using System.Reflection;
@@ -28,7 +29,8 @@ public static class Program
         if (Install.IsSilent(args)) return Install.RunSilent(args);
         var setup = Install.IsSetup(args) || Install.IsUninstall(args);
 
-        if (!setup)
+        // --shot only renders to a PNG, so it may run beside the real app
+        if (!setup && !args.Contains("--shot"))
         {
             _single = new Mutex(true, @"Local\TrueAxis.App", out var first);
             if (!first)

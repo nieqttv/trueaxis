@@ -41,7 +41,7 @@ public static class Grain
     public static void Refresh()
     {
         var dark = ThemeManager.IsDark;
-        var maxA = dark ? 22.0 : 30.0;
+        var maxA = dark ? 11.0 : 15.0;
         var px = new byte[Size * Size * 4];
         for (var i = 0; i < Noise.Length; i++)
         {

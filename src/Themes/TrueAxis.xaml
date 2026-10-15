@@ -100,7 +100,7 @@
         </Setter>
     </Style>
 
-    <!-- Footer toggles: an icon that is bright when on -->
+    <!-- Footer toggles: an icon that is bright with a small dot under it when on; the tile is hover only -->
     <Style x:Key="IconToggle" TargetType="ToggleButton">
         <Setter Property="Width" Value="30"/>
         <Setter Property="Height" Value="30"/>
@@ -111,18 +111,21 @@
             <Setter.Value>
                 <ControlTemplate TargetType="ToggleButton">
                     <Grid Background="Transparent">
-                        <Border x:Name="On" Background="{DynamicResource Selected}" CornerRadius="6" Opacity="0"/>
                         <Border x:Name="Hov" Background="{DynamicResource Hover}" CornerRadius="6" Opacity="0"/>
                         <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        <Ellipse x:Name="Dot" Width="3" Height="3" Fill="{DynamicResource Text}" Opacity="0"
+                                 HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,2"/>
                     </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Hov" Property="Opacity" Value="1"/>
                             <Setter Property="Foreground" Value="{DynamicResource Text2}"/>
                         </Trigger>
                         <Trigger Property="IsChecked" Value="True">
-                            <Setter TargetName="On" Property="Opacity" Value="1"/>
+                            <Setter TargetName="Dot" Property="Opacity" Value="1"/>
                             <Setter Property="Foreground" Value="{DynamicResource Text}"/>
+                        </Trigger>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Hov" Property="Opacity" Value="1"/>
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter Property="Opacity" Value="0.4"/>
