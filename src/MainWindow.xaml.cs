@@ -289,9 +289,12 @@ public partial class MainWindow : Window
         ToolTipService.SetShowOnDisabled(MinimizedToggle, true);
         TrayToggle.IsChecked = Backend.HideToTray;
         TrayToggle.ToolTip = "Minimize to tray: " + (Backend.HideToTray ? "on" : "off");
-        var showUpdate = Backend.UpdateAvailable && !Backend.UpdateBusy;
-        UpdateButton.Visibility = UpdateSep.Visibility = showUpdate ? Visibility.Visible : Visibility.Collapsed;
-        UpdateButton.ToolTip = $"Update v{Backend.LatestVersion} available - click to install";
+        // Always there: checks when clicked, turns green and installs once an update is known
+        var ready = Backend.UpdateAvailable && !Backend.UpdateBusy;
+        UpdateButton.IsEnabled = !Backend.UpdateBusy;
+        if (ready) UpdateButton.SetResourceReference(ForegroundProperty, "Success");
+        else UpdateButton.ClearValue(ForegroundProperty);
+        UpdateButton.ToolTip = Backend.UpdateBusy ? "Updating..." : ready ? $"Install v{Backend.LatestVersion}" : "Check for updates";
         UpdateLine.Width = Backend.UpdateBusy ? ActualWidth * Backend.UpdateProgress : 0;
     }
 
