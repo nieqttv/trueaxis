@@ -156,7 +156,8 @@ public sealed partial class Backend
         };
     }
 
-    public void CheckForUpdates(bool quiet)
+    /// <summary>Ask the site for the latest version; with install, go straight on to installing it when newer.</summary>
+    public void CheckForUpdates(bool quiet, bool install = false)
     {
         if (Interlocked.Exchange(ref _checking, 1) == 1) return;
         Task.Run(() =>
@@ -175,6 +176,11 @@ public sealed partial class Backend
                     _latestVersion = latest;
                     _updateAvailable = available;
                     Notify(nameof(UpdateAvailable), nameof(LatestVersion));
+                    if (available && install)
+                    {
+                        InstallUpdate();
+                        return;
+                    }
                     if (available)
                     {
                         if (!was) SendTelemetry("update_available", new JObj { ["latest_version"] = latest });
@@ -231,12 +237,12 @@ public sealed partial class Backend
         }
     }
 
-    /// <summary>The update button: install when an update is known, otherwise check now.</summary>
+    /// <summary>The update button: one click installs, checking first when no update is known yet.</summary>
     public void UpdateButton()
     {
         if (_updateBusy) return;
         if (_updateAvailable) InstallUpdate();
-        else CheckForUpdates(quiet: false);
+        else CheckForUpdates(quiet: false, install: true);
     }
 
     /// <summary>
@@ -271,10 +277,15 @@ public sealed partial class Backend
         {
             try
             {
+                var shown = -1;
                 Download(m.Str("download_url"), target, m["size"] is long size ? size : -1, p => Ui(() =>
                 {
                     _updateProgress = 0.05 + p * 0.85;
                     Notify(nameof(UpdateProgress));
+                    var pct = (int)(p * 100);
+                    if (pct == shown) return;
+                    shown = pct;
+                    Status($"Downloading v{m.Str("version")}... {pct}%", Tone.Muted);
                 }));
                 var sha = m.Str("sha256");
                 if (sha.Length > 0 && !string.Equals(Sha256(target), sha, StringComparison.OrdinalIgnoreCase))
@@ -298,11 +309,17 @@ public sealed partial class Backend
         });
     }
 
-    void HandOver(string setup, JObj m)
+    void HandOver(string setup, JObj _)
     {
         _updateProgress = 1;
         Notify(nameof(UpdateProgress));
         Status("Restarting now...", Tone.Muted);
+        // Let the progress line finish its sweep before the window goes
+        After(600, () => StartSetup(setup));
+    }
+
+    void StartSetup(string setup)
+    {
         PrepareExit();
         var dir = Paths.SelfDir;
         var args = new StringBuilder("/VERYSILENT /UPDATE");

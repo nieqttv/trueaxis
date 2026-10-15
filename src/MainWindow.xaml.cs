@@ -295,7 +295,14 @@ public partial class MainWindow : Window
         if (ready) UpdateButton.SetResourceReference(ForegroundProperty, "Success");
         else UpdateButton.ClearValue(ForegroundProperty);
         UpdateButton.ToolTip = Backend.UpdateBusy ? "Updating..." : ready ? $"Install v{Backend.LatestVersion}" : "Check for updates";
-        UpdateLine.Width = Backend.UpdateBusy ? ActualWidth * Backend.UpdateProgress : 0;
+        // The line sweeps smoothly toward the download progress
+        var to = Backend.UpdateBusy ? ActualWidth * Backend.UpdateProgress : 0;
+        if (to <= 0) UpdateLine.BeginAnimation(WidthProperty, null);
+        else UpdateLine.BeginAnimation(WidthProperty, new System.Windows.Media.Animation.DoubleAnimation(to, TimeSpan.FromMilliseconds(250))
+        {
+            EasingFunction = new System.Windows.Media.Animation.CubicEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut },
+        });
+        if (to <= 0) UpdateLine.Width = 0;
     }
 
     // ---- header and footer actions ----
