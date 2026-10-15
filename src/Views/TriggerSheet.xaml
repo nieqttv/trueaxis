@@ -1,0 +1,20 @@
+<v:Sheet x:Class="TrueAxis.Views.TriggerSheet"
+         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+         xmlns:v="clr-namespace:TrueAxis.Views">
+    <Border Style="{StaticResource SheetCard}">
+        <StackPanel>
+            <TextBlock x:Name="Heading" Style="{StaticResource T.Title}"/>
+            <TextBlock Style="{StaticResource T.Sub}" Margin="0,4,0,0" TextWrapping="Wrap"
+                       Text="Press the button combination once. It stays captured until you clear it."/>
+            <Border Style="{StaticResource Card}" Margin="0,16,0,0" Padding="14,12">
+                <TextBlock x:Name="Captured" FontWeight="SemiBold" TextWrapping="Wrap" Text="Waiting for buttons..."/>
+            </Border>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,18,0,0">
+                <Button Style="{StaticResource Btn.Ghost}" Content="Cancel" MinWidth="84" Click="Close_Click"/>
+                <Button Style="{StaticResource Btn}" Content="Clear trigger" Margin="8,0,0,0" Click="Clear_Click"/>
+                <Button x:Name="SetButton" Style="{StaticResource Btn.Primary}" Content="Set trigger" MinWidth="104" Margin="8,0,0,0" Click="Set_Click" IsEnabled="False"/>
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</v:Sheet>

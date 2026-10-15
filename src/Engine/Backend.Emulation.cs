@@ -1,0 +1,189 @@
+using System;
+using System.Collections.Generic;
+using TrueAxis.Core;
+
+namespace TrueAxis.Engine;
+
+public sealed partial class Backend
+{
+    // Read by the input thread; replaced as a whole by Publish()
+    volatile MapConfig _config = new();
+    readonly SteerToggle _toggle = new();
+    readonly KeyTracker _liveKeys = new();
+    VirtualPad? _pad;
+    volatile bool _emulating;
+    Joy? _runJoy, _runPedals;
+
+    // input-thread scratch buffers
+    double[] _axes = Array.Empty<double>();
+    bool[] _buttons = Array.Empty<bool>();
+    double[] _pedalAxes = Array.Empty<double>();
+
+    public bool VigemInstalled { get; private set; } = true;
+
+    public void ToggleMapping()
+    {
+        if (_running) StopMapping();
+        else StartMapping();
+    }
+
+    public void StartMapping()
+    {
+        if (_running) return;
+        if (_pedalSetup != null)
+        {
+            Status("Finish or cancel pedal setup before activating", Tone.Warning);
+            return;
+        }
+        SyncSlotFromUi(_activeSlot);
+        Publish();
+        if (_joy == null)
+        {
+            Status("No input device selected", Tone.Error);
+            return;
+        }
+        if (!VirtualPad.DriverAvailable())
+        {
+            VigemInstalled = false;
+            Notify(nameof(VigemInstalled));
+            VigemMissing?.Invoke();
+            return;
+        }
+        try
+        {
+            _pad ??= VirtualPad.Create();
+        }
+        catch (Exception e)
+        {
+            Log.Write("[VIGEM] " + e);
+            Status("Could not create the virtual controller: " + e.Message, Tone.Error);
+            return;
+        }
+
+        var slot = _slots[_activeSlot];
+        if (slot.CombinedMode && _pedalJoy == null) _pedalJoy = OpenPedals(slot);
+        _toggle.Reset();
+        _running = true;
+        _sessionStart = DateTime.UtcNow;
+        _sessionTimer.Start();
+        UpdateSessionTime();
+        var joy = _joy;
+        var pedals = slot.CombinedMode ? _pedalJoy : null;
+        InputHub.Instance.Invoke(() =>
+        {
+            _runJoy = joy;
+            _runPedals = pedals;
+            _combined = slot.CombinedMode;
+            _emulating = true;
+        });
+        InputHub.Instance.Active = true;
+        Notify(nameof(Running));
+        Status("Active: Emulating controller", Tone.Success);
+        Reassert(pulse: true);
+    }
+
+    public void StopMapping() => StopMapping(quiet: false);
+
+    void StopMapping(bool quiet)
+    {
+        if (!_running) return;
+        _running = false;
+        InputHub.Instance.Invoke(() =>
+        {
+            _emulating = false;
+            _macro = null;
+            _runJoy = null;
+            _runPedals = null;
+            ReleaseOutputs();
+        });
+        InputHub.Instance.Active = _recording;
+        _toggle.Reset();
+        _sessionStart = null;
+        _sessionTimer.Stop();
+        UpdateSessionTime();
+        if (_pedalSetup == null && _pedalJoy != null) ClosePedals();
+        Notify(nameof(Running), nameof(MacroPlaying));
+        Reassert();
+        if (!quiet) Status("Ready to activate", Tone.Muted);
+    }
+
+    bool _combined;
+
+    /// <summary>Neutral pad and every held key released. Input thread.</summary>
+    void ReleaseOutputs()
+    {
+        try { _pad?.Release(); }
+        catch (Exception e) { Log.Write("[VIGEM] " + e.Message); }
+        _liveKeys.ReleaseAll();
+        _macroKeys.ReleaseAll();
+        Keys.ReleaseAll();
+    }
+
+    /// <summary>Put outputs in a safe state before the updater takes over or the app exits.</summary>
+    public void PrepareExit()
+    {
+        _recording = false;
+        try { SaveAll(); }
+        catch { }
+        if (_running) StopMapping(quiet: true);
+        try { _pad?.Dispose(); }
+        catch { }
+        _pad = null;
+    }
+
+    /// <summary>The output step, on the input thread right after every controller was read.</summary>
+    void EngineTick()
+    {
+        if (_recording) RecordFrame();
+        if (!_emulating || _pad == null) return;
+        var joy = _runJoy;
+        if (joy == null || !joy.Attached) return;
+        var c = _config;
+        joy.Snapshot(ref _axes, ref _buttons);
+        double[]? pedals = null;
+        if (_combined)
+        {
+            if (_runPedals is { Attached: true } p)
+            {
+                p.Snapshot(ref _pedalAxes, ref _buttons2);
+                pedals = _pedalAxes;
+            }
+            else pedals = Array.Empty<double>();
+        }
+
+        var suppressed = CheckMacroTriggers(_buttons);
+        PadState state;
+        if (_macro != null)
+        {
+            if (!StepMacro(c, out state)) return;
+        }
+        else state = Mapper.Build(_axes, _buttons, pedals, c, _toggle, suppressed.Count > 0 ? suppressed : null, _liveKeys);
+        try { _pad.Send(state); }
+        catch (Exception e) { Log.Write("[VIGEM] " + e.Message); }
+    }
+
+    bool[] _buttons2 = Array.Empty<bool>();
+
+    // ---- live preview (UI thread) ----
+
+    /// <summary>Steer 0..1 (rest 0.5), gas, brake and clutch 0..1 for the Drive tab bars. No curve, as in 4.x.</summary>
+    public (double Steer, double Gas, double Brake, double Clutch) Preview()
+    {
+        if (_joy == null) return (0.5, 0, 0, 0);
+        var (axes, buttons) = _joy.Snapshot();
+        if (axes.Length == 0) return (0.5, 0, 0, 0);
+        var c = _config;
+        var map = c.Axes;
+        var steer = 0.5;
+        if (map[0] < axes.Length) steer = (Mapper.Steer(axes[map[0]] * 2 - 1, buttons, c, _toggle, output: false) + 1) / 2;
+        double[]? pedals = null;
+        if (_slots[_activeSlot].CombinedMode) pedals = _pedalJoy?.Snapshot().Axes ?? Array.Empty<double>();
+        return (steer,
+            Pedals.Value("gas", axes, pedals, c.Pedals, map, c.InvertGas),
+            Pedals.Value("brake", axes, pedals, c.Pedals, map, c.InvertBrake),
+            Pedals.Value("clutch", axes, pedals, c.Pedals, map));
+    }
+
+    /// <summary>The window is showing live values (medium tick rate) or hidden (slow).</summary>
+    public void SetPreviewVisible(bool visible) => InputHub.Instance.Visible = visible;
+}

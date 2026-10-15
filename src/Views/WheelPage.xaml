@@ -1,0 +1,42 @@
+<UserControl x:Class="TrueAxis.Views.WheelPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <StackPanel Margin="0,2,0,0">
+        <Grid Margin="28,0,28,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="130"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="70"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock Text="Steering range" Style="{StaticResource RowLabel}"
+                       ToolTip="The real rotation of the wheel, set on the wheel itself when it supports it"/>
+            <Slider x:Name="RangeSlider" Grid.Column="1" Minimum="10" Maximum="{Binding MaxSteeringRange}" TickFrequency="10" IsSnapToTickEnabled="True"
+                    SmallChange="10" LargeChange="90" Value="{Binding SteeringRange, Mode=OneWay}" ValueChanged="Range_Changed" VerticalAlignment="Center"/>
+            <TextBlock Grid.Column="2" Style="{StaticResource Value}" HorizontalAlignment="Right"
+                       Text="{Binding SteeringRange, StringFormat={}{0}°}"/>
+        </Grid>
+
+        <WrapPanel x:Name="Presets" Margin="28,10,28,0"/>
+
+        <TextBlock x:Name="RangeHint" Style="{StaticResource T.Muted}" Margin="28,10,28,0" TextWrapping="Wrap"/>
+
+        <Button Style="{StaticResource Btn}" Content="Hardware test" HorizontalAlignment="Left" Margin="28,14,0,0" Click="HardwareTest_Click"
+                ToolTip="Check that the real wheel lock changes"/>
+
+        <Border Style="{StaticResource Line}" Margin="0,18,0,16"/>
+
+        <Grid Margin="28,0,28,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="130"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="70"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock Text="Center spring" Style="{StaticResource RowLabel}" ToolTip="Hardware autocenter strength (Logitech wheels)"/>
+            <Slider Grid.Column="1" Minimum="0" Maximum="1" TickFrequency="0.01" IsSnapToTickEnabled="True" SmallChange="0.01" LargeChange="0.1"
+                    Value="{Binding CenterSpring, Mode=OneWay}" ValueChanged="Spring_Changed" VerticalAlignment="Center"/>
+            <TextBlock Grid.Column="2" Style="{StaticResource Value}" HorizontalAlignment="Right"
+                       Text="{Binding CenterSpring, StringFormat={}{0:P0}}"/>
+        </Grid>
+        <TextBlock x:Name="SpringHint" Style="{StaticResource T.Muted}" Margin="28,8,28,0" TextWrapping="Wrap" Text="{Binding CenterSpringHint}"/>
+    </StackPanel>
+</UserControl>

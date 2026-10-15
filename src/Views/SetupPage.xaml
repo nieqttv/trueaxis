@@ -1,0 +1,41 @@
+<UserControl x:Class="TrueAxis.Views.SetupPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <StackPanel>
+        <TextBlock Text="CONTROLS" Style="{StaticResource Section}"/>
+        <Button Style="{StaticResource Row}" Content="Button mapping" Tag="{Binding ButtonStatus}" Click="Buttons_Click"/>
+        <Button Style="{StaticResource Row}" Content="Setup wizard" Tag="Pedals &amp; buttons" Click="Wizard_Click"/>
+        <Border Style="{StaticResource Line}"/>
+        <Button Style="{StaticResource Row}" Content="Macros" Click="Macros_Click"/>
+        <Border Style="{StaticResource Line}"/>
+        <Button x:Name="RecordRow" Style="{StaticResource Row}" Content="Record macro" Click="Record_Click"/>
+        <Border x:Name="RecordPanel" Style="{StaticResource Card}" Margin="28,6,28,8" Padding="12" Visibility="Collapsed">
+            <StackPanel>
+                <TextBlock x:Name="RecDevice" FontSize="12" TextWrapping="Wrap"/>
+                <TextBlock x:Name="RecHeld" FontSize="12" Foreground="{DynamicResource Text2}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                <TextBlock x:Name="RecOutputs" FontSize="12" Foreground="{DynamicResource Text}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                <TextBlock x:Name="RecUnmapped" FontSize="12" Foreground="{DynamicResource Warning}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                <TextBlock x:Name="RecStats" Style="{StaticResource T.Muted}" Margin="0,4,0,0"/>
+            </StackPanel>
+        </Border>
+        <Border Style="{StaticResource Line}"/>
+        <Button Style="{StaticResource Row}" Content="Neutral hold" Tag="{Binding NeutralButtonLabel}" Click="Neutral_Click"/>
+        <Border Style="{StaticResource Line}"/>
+        <Button Style="{StaticResource Row}" Content="Steering limit" Tag="{Binding SteeringLimitSummary}" Click="Limit_Click"/>
+
+        <Border Style="{StaticResource Line}" Margin="0,14,0,16"/>
+
+        <TextBlock Text="DEVICE SLOTS" Style="{StaticResource Section}"/>
+        <StackPanel x:Name="SlotList"/>
+        <Button Style="{StaticResource Row}" Content="+  Add slot" Click="AddSlot_Click" ToolTip="Save another device setup (up to 4)"/>
+        <Border Style="{StaticResource Line}"/>
+        <Grid Height="40" Margin="28,0,28,0">
+            <TextBlock Text="Combined mode" Style="{StaticResource RowLabel}" ToolTip="Pedals come from a separate device"/>
+            <CheckBox x:Name="CombinedCheck" Style="{StaticResource Check}" HorizontalAlignment="Right" VerticalAlignment="Center" Click="Combined_Click"/>
+        </Grid>
+        <Grid x:Name="PedalRow" Height="44" Margin="28,0,28,0" Visibility="Collapsed">
+            <TextBlock Text="Pedal device" Style="{StaticResource RowLabel}"/>
+            <ComboBox x:Name="PedalCombo" Width="300" HorizontalAlignment="Right" SelectionChanged="Pedal_Changed"/>
+        </Grid>
+    </StackPanel>
+</UserControl>

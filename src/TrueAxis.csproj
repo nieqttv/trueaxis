@@ -1,0 +1,58 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    .NET Framework 4.8 ships with every Windows 10 and 11, so TrueAxis is one small exe with nothing to install
+    besides the ViGEmBus driver. The setup is the same exe (TrueAxisSetup.exe or with install flags).
+  -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <PlatformTarget>x64</PlatformTarget>
+    <Prefer32Bit>false</Prefer32Bit>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <RootNamespace>TrueAxis</RootNamespace>
+    <AssemblyName>TrueAxis</AssemblyName>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <StartupObject>TrueAxis.Program</StartupObject>
+    <EnableDefaultApplicationDefinition>false</EnableDefaultApplicationDefinition>
+    <Version>5.0.0</Version>
+    <FileVersion>5.0.0.0</FileVersion>
+    <Product>TrueAxis</Product>
+    <Company>nieqtv</Company>
+    <Copyright>nieqtv</Copyright>
+    <Description>TrueAxis controller emulator</Description>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <DebugType>embedded</DebugType>
+    <AutoGenerateBindingRedirects>false</AutoGenerateBindingRedirects>
+    <NoWarn>$(NoWarn);CS1591;NU1701</NoWarn>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <DebugType>none</DebugType>
+    <Optimize>true</Optimize>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Compiled against here; the dll itself is embedded below and loaded from memory, so the output is one exe -->
+    <PackageReference Include="Nefarius.ViGEm.Client" Version="1.21.256" GeneratePathProperty="true" ExcludeAssets="runtime" PrivateAssets="all" />
+    <Reference Include="Microsoft.CSharp" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\app.ico" />
+    <EmbeddedResource Include="$(PkgNefarius_ViGEm_Client)\lib\netstandard2.0\Nefarius.ViGEm.Client.dll" LogicalName="lib/Nefarius.ViGEm.Client.dll" />
+    <!-- Native helpers are unpacked to %LocalAppData%\TrueAxis\runtime on first use -->
+    <EmbeddedResource Include="Native\SDL2.dll" LogicalName="native/SDL2.dll" />
+    <EmbeddedResource Include="Native\MOZA_API_C.dll" LogicalName="native/MOZA_API_C.dll" />
+    <EmbeddedResource Include="Native\MOZA_SDK.dll" LogicalName="native/MOZA_SDK.dll" />
+    <None Remove="Native\**" />
+    <None Remove="tools\**" />
+    <Compile Remove="tools\**" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,31 @@
+<v:Sheet x:Class="TrueAxis.Views.LimitSheet"
+         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+         xmlns:v="clr-namespace:TrueAxis.Views">
+    <Border Style="{StaticResource SheetCard}">
+        <StackPanel>
+            <TextBlock Text="Steering limit" Style="{StaticResource T.Title}"/>
+            <TextBlock Style="{StaticResource T.Sub}" Margin="0,4,0,0" TextWrapping="Wrap" Text="A button that limits steering while it is active."/>
+            <Border Style="{StaticResource Card}" Margin="0,16,0,0" Padding="14,12">
+                <TextBlock x:Name="Captured" FontWeight="SemiBold" Text="Press the button now"/>
+            </Border>
+            <Border Style="{StaticResource SegHost}" Margin="0,16,0,0">
+                <StackPanel Orientation="Horizontal">
+                    <RadioButton x:Name="HoldMode" Style="{StaticResource Seg}" Content="Hold" GroupName="LimitMode" ToolTip="Active while held"/>
+                    <RadioButton x:Name="ToggleMode" Style="{StaticResource Seg}" Content="Toggle" GroupName="LimitMode" ToolTip="Press to switch on and off"/>
+                </StackPanel>
+            </Border>
+            <Grid Margin="0,16,0,0">
+                <TextBlock Text="Max steering" FontWeight="SemiBold"/>
+                <TextBlock x:Name="MaxText" Style="{StaticResource Value}" HorizontalAlignment="Right"/>
+            </Grid>
+            <Slider x:Name="MaxSlider" Minimum="0" Maximum="100" TickFrequency="1" IsSnapToTickEnabled="True" SmallChange="1" LargeChange="10"
+                    Margin="0,6,0,0" ValueChanged="Max_Changed"/>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,18,0,0">
+                <Button Style="{StaticResource Btn.Ghost}" Content="Cancel" MinWidth="84" Click="Close_Click"/>
+                <Button x:Name="ClearButton" Style="{StaticResource Btn}" Content="Clear" MinWidth="84" Margin="8,0,0,0" Click="Clear_Click"/>
+                <Button x:Name="SaveButton" Style="{StaticResource Btn.Primary}" Content="Save" MinWidth="104" Margin="8,0,0,0" Click="Save_Click"/>
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</v:Sheet>

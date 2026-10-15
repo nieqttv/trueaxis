@@ -1,0 +1,18 @@
+<v:Sheet x:Class="TrueAxis.Views.VigemSheet"
+         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+         xmlns:v="clr-namespace:TrueAxis.Views">
+    <Border Style="{StaticResource SheetCard}">
+        <StackPanel>
+            <TextBlock Text="ViGEm driver needed" Style="{StaticResource T.Title}"/>
+            <TextBlock Style="{StaticResource T.Sub}" Margin="0,4,0,0" Text="TrueAxis requires it to work"/>
+            <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource Text2}" LineHeight="20" Margin="0,14,0,0"
+                       Text="TrueAxis uses the ViGEm driver to create its virtual Xbox controller. Install it once; its setup asks for permission and may ask you to restart."/>
+            <TextBlock x:Name="StatusLine" Style="{StaticResource T.Muted}" TextWrapping="Wrap" Margin="0,12,0,0" Text="{Binding VigemStatus}"/>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,18,0,0">
+                <Button Style="{StaticResource Btn.Ghost}" Content="Not now" MinWidth="84" Click="Close_Click"/>
+                <Button x:Name="InstallButton" Style="{StaticResource Btn.Primary}" Content="Install driver" MinWidth="120" Margin="8,0,0,0" Click="Install_Click"/>
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</v:Sheet>

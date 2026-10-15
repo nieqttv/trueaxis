@@ -1,0 +1,29 @@
+<v:Sheet x:Class="TrueAxis.Views.ActionSheet"
+         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+         xmlns:v="clr-namespace:TrueAxis.Views">
+    <Border Style="{StaticResource SheetCard}">
+        <StackPanel>
+            <TextBlock x:Name="Heading" Style="{StaticResource T.Title}"/>
+            <StackPanel x:Name="ButtonPart">
+                <TextBlock Style="{StaticResource T.Sub}" Margin="0,4,0,0" Text="Press buttons on your controller to select them"/>
+                <Border Style="{StaticResource Card}" Margin="0,14,0,0" Padding="14,12">
+                    <TextBlock x:Name="Selected" FontWeight="SemiBold" TextWrapping="Wrap" Text="No buttons selected"/>
+                </Border>
+                <Button Style="{StaticResource Btn.Ghost}" Content="Clear selection" HorizontalAlignment="Left" Margin="0,8,0,0" Click="ClearSel_Click"/>
+            </StackPanel>
+            <StackPanel x:Name="DurationPart" Margin="0,12,0,0">
+                <TextBlock Text="DURATION" Style="{StaticResource T.Label}"/>
+                <StackPanel Orientation="Horizontal">
+                    <TextBox x:Name="DurationBox" Width="110" Text="100"/>
+                    <TextBlock Text="ms" Style="{StaticResource Value}" Margin="8,0,0,0"/>
+                </StackPanel>
+                <WrapPanel x:Name="PresetPanel" Margin="0,10,0,0"/>
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,18,0,0">
+                <Button Style="{StaticResource Btn.Ghost}" Content="Cancel" MinWidth="84" Click="Cancel_Click"/>
+                <Button x:Name="AddButton" Style="{StaticResource Btn.Primary}" Content="Add step" MinWidth="104" Margin="8,0,0,0" Click="Add_Click"/>
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</v:Sheet>

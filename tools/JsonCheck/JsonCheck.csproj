@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../src/Core/Json.cs" />
+    <Compile Include="../../src/Core/Log.cs" />
+    <Compile Include="../../src/Core/Paths.cs" />
+  </ItemGroup>
+</Project>

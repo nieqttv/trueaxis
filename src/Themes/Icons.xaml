@@ -1,0 +1,99 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Line icons on a 16x16 grid. Drawn with the Ico style: stroked, round caps, colored by the inherited foreground. -->
+
+    <Style x:Key="Ico" TargetType="Path">
+        <Setter Property="Width" Value="16"/>
+        <Setter Property="Height" Value="16"/>
+        <Setter Property="Stretch" Value="None"/>
+        <Setter Property="StrokeThickness" Value="1.4"/>
+        <Setter Property="StrokeStartLineCap" Value="Round"/>
+        <Setter Property="StrokeEndLineCap" Value="Round"/>
+        <Setter Property="StrokeLineJoin" Value="Round"/>
+        <Setter Property="SnapsToDevicePixels" Value="False"/>
+        <Setter Property="Stroke" Value="{Binding (TextElement.Foreground), RelativeSource={RelativeSource Self}}"/>
+        <Setter Property="IsHitTestVisible" Value="False"/>
+    </Style>
+
+    <!-- Navigation -->
+    <Geometry x:Key="I.Layers">M8,2 L14,5 L8,8 L2,5 Z M2,8 L8,11 L14,8 M2,11 L8,14 L14,11</Geometry>
+    <Geometry x:Key="I.Repo">M3.5,12.8 V3.3 A1.8,1.8 0 0 1 5.3,1.5 H12.5 V11.3 H5.2 A1.6,1.6 0 0 0 5.2,14.5 H6 M10,14.5 H12.5 V11.3 M6,12.8 V15.3 L8,14.1 L10,15.3 V12.8</Geometry>
+    <Geometry x:Key="I.Checklist">M2,4.2 L3.6,5.8 L6.2,3 M8.5,4.5 H14 M2,10.2 L3.6,11.8 L6.2,9 M8.5,10.5 H14</Geometry>
+    <Geometry x:Key="I.Sliders">M2,4.5 H8.2 M11.8,4.5 H14 M8.2,4.5 A1.8,1.8 0 1 1 11.8,4.5 A1.8,1.8 0 1 1 8.2,4.5 M2,11.5 H4.2 M7.8,11.5 H14 M4.2,11.5 A1.8,1.8 0 1 1 7.8,11.5 A1.8,1.8 0 1 1 4.2,11.5</Geometry>
+
+    <!-- Actions -->
+    <Geometry x:Key="I.Search">M2.5,7 A4.5,4.5 0 1 1 11.5,7 A4.5,4.5 0 1 1 2.5,7 M10.3,10.3 L14,14</Geometry>
+    <Geometry x:Key="I.Plus">M8,3 V13 M3,8 H13</Geometry>
+    <Geometry x:Key="I.Refresh">M13.5,8 A5.5,5.5 0 1 1 11.9,4.1 M12.2,1.3 V4.4 H9.1</Geometry>
+    <Geometry x:Key="I.Back">M13,8 H3 M7.5,3.5 L3,8 L7.5,12.5</Geometry>
+    <Geometry x:Key="I.ChevronLeft">M10,3.5 L5.5,8 L10,12.5</Geometry>
+    <Geometry x:Key="I.ChevronRight">M6,3.5 L10.5,8 L6,12.5</Geometry>
+    <Geometry x:Key="I.ChevronDown">M4,6 L8,10 L12,6</Geometry>
+    <Geometry x:Key="I.ChevronUp">M4,10 L8,6 L12,10</Geometry>
+    <Geometry x:Key="I.External">M9,2.5 H13.5 V7 M13.5,2.5 L7.5,8.5 M11.5,9.5 V12.5 A1,1 0 0 1 10.5,13.5 H3.5 A1,1 0 0 1 2.5,12.5 V5.5 A1,1 0 0 1 3.5,4.5 H6.5</Geometry>
+    <Geometry x:Key="I.Copy">M6.5,5.5 H12.5 A1,1 0 0 1 13.5,6.5 V12.5 A1,1 0 0 1 12.5,13.5 H6.5 A1,1 0 0 1 5.5,12.5 V6.5 A1,1 0 0 1 6.5,5.5 Z M10.5,5.5 V3.5 A1,1 0 0 0 9.5,2.5 H3.5 A1,1 0 0 0 2.5,3.5 V9.5 A1,1 0 0 0 3.5,10.5 H5.5</Geometry>
+    <Geometry x:Key="I.Pencil">M11,2.5 L13.5,5 L5.5,13 L2.5,13.5 L3,10.5 Z M9.5,4 L12,6.5</Geometry>
+    <Geometry x:Key="I.Trash">M2.5,4.5 H13.5 M6,4.5 V3 A0.8,0.8 0 0 1 6.8,2.2 H9.2 A0.8,0.8 0 0 1 10,3 V4.5 M4,4.5 L4.7,13 A1,1 0 0 0 5.7,14 H10.3 A1,1 0 0 0 11.3,13 L12,4.5 M6.8,7 V11.5 M9.2,7 V11.5</Geometry>
+    <Geometry x:Key="I.Check">M3,8.5 L6.5,12 L13,4.5</Geometry>
+    <Geometry x:Key="I.Eye">M1.5,8 C3.4,4.6 5.6,3 8,3 C10.4,3 12.6,4.6 14.5,8 C12.6,11.4 10.4,13 8,13 C5.6,13 3.4,11.4 1.5,8 Z M6,8 A2,2 0 1 1 10,8 A2,2 0 1 1 6,8</Geometry>
+    <Geometry x:Key="I.Close">M4,4 L12,12 M12,4 L4,12</Geometry>
+
+    <!-- Window -->
+    <Geometry x:Key="I.Min">M3.5,8 H12.5</Geometry>
+    <Geometry x:Key="I.Max">M4,4 H12 V12 H4 Z</Geometry>
+    <Geometry x:Key="I.Restore">M4,6 H10 V12 H4 Z M6,6 V4 H12 V10 H10</Geometry>
+
+    <!-- Git -->
+    <Geometry x:Key="I.Branch">M3.4,3.5 A1.6,1.6 0 1 1 6.6,3.5 A1.6,1.6 0 1 1 3.4,3.5 M3.4,12.5 A1.6,1.6 0 1 1 6.6,12.5 A1.6,1.6 0 1 1 3.4,12.5 M9.4,4.5 A1.6,1.6 0 1 1 12.6,4.5 A1.6,1.6 0 1 1 9.4,4.5 M5,5.1 V10.9 M11,6.1 C11,9 5,8 5,10.9</Geometry>
+    <Geometry x:Key="I.Issue">M2,8 A6,6 0 1 1 14,8 A6,6 0 1 1 2,8 M7.1,8 A0.9,0.9 0 1 1 8.9,8 A0.9,0.9 0 1 1 7.1,8</Geometry>
+    <Geometry x:Key="I.IssueClosed">M2,8 A6,6 0 1 1 14,8 A6,6 0 1 1 2,8 M5.5,8.2 L7.3,10 L10.5,6.4</Geometry>
+    <Geometry x:Key="I.Pull">M2.9,3.5 A1.6,1.6 0 1 1 6.1,3.5 A1.6,1.6 0 1 1 2.9,3.5 M2.9,12.5 A1.6,1.6 0 1 1 6.1,12.5 A1.6,1.6 0 1 1 2.9,12.5 M9.9,12.5 A1.6,1.6 0 1 1 13.1,12.5 A1.6,1.6 0 1 1 9.9,12.5 M4.5,5.1 V10.9 M11.5,10.9 V6.5 A2,2 0 0 0 9.5,4.5 H7.5 M9,3 L7.5,4.5 L9,6</Geometry>
+    <Geometry x:Key="I.Merge">M2.9,3.5 A1.6,1.6 0 1 1 6.1,3.5 A1.6,1.6 0 1 1 2.9,3.5 M2.9,12.5 A1.6,1.6 0 1 1 6.1,12.5 A1.6,1.6 0 1 1 2.9,12.5 M9.9,8.5 A1.6,1.6 0 1 1 13.1,8.5 A1.6,1.6 0 1 1 9.9,8.5 M4.5,5.1 V10.9 M4.5,5.1 C4.5,7.5 6.5,8.5 9.9,8.5</Geometry>
+    <Geometry x:Key="I.Commit">M5.5,8 A2.5,2.5 0 1 1 10.5,8 A2.5,2.5 0 1 1 5.5,8 M1.5,8 H5.5 M10.5,8 H14.5</Geometry>
+    <Geometry x:Key="I.Code">M5.5,4 L1.5,8 L5.5,12 M10.5,4 L14.5,8 L10.5,12</Geometry>
+    <Geometry x:Key="I.Folder">M1.5,4 A1,1 0 0 1 2.5,3 H6 L7.5,4.5 H13.5 A1,1 0 0 1 14.5,5.5 V12 A1,1 0 0 1 13.5,13 H2.5 A1,1 0 0 1 1.5,12 Z</Geometry>
+    <Geometry x:Key="I.File">M4.5,1.5 H9.5 L12.5,4.5 V13.5 A1,1 0 0 1 11.5,14.5 H4.5 A1,1 0 0 1 3.5,13.5 V2.5 A1,1 0 0 1 4.5,1.5 Z M9.5,1.5 V4.5 H12.5</Geometry>
+    <Geometry x:Key="I.Lock">M4.5,7 H11.5 A1,1 0 0 1 12.5,8 V13 A1,1 0 0 1 11.5,14 H4.5 A1,1 0 0 1 3.5,13 V8 A1,1 0 0 1 4.5,7 Z M5.5,7 V5 A2.5,2.5 0 0 1 10.5,5 V7</Geometry>
+    <Geometry x:Key="I.Star">M8,2.2 L9.53,6.3 L13.9,6.48 L10.47,9.2 L11.64,13.42 L8,11 L4.36,13.42 L5.53,9.2 L2.1,6.48 L6.47,6.3 Z</Geometry>
+    <Geometry x:Key="I.Chart">M2.5,13.5 H13.5 M4.5,11 V8.5 M8,11 V3.5 M11.5,11 V6</Geometry>
+    <Geometry x:Key="I.Pin">M6,1.8 H10 M6.8,1.8 V6.2 L4.2,9.2 H11.8 L9.2,6.2 V1.8 M8,9.2 V14.5</Geometry>
+    <Geometry x:Key="I.Sparkle">M7,2 C7.4,5.4 8.6,6.6 12,7 C8.6,7.4 7.4,8.6 7,12 C6.6,8.6 5.4,7.4 2,7 C5.4,6.6 6.6,5.4 7,2 Z M12.5,10.5 C12.65,11.85 13.15,12.35 14.5,12.5 C13.15,12.65 12.65,13.15 12.5,14.5 C12.35,13.15 11.85,12.65 10.5,12.5 C11.85,12.35 12.35,11.85 12.5,10.5 Z</Geometry>
+    <Geometry x:Key="I.History">M2.6,8 A5.4,5.4 0 1 0 4.2,4.2 M2.2,1.9 V4.8 H5.1 M8,5 V8 L10,9.5</Geometry>
+    <Geometry x:Key="I.Clip">M10.5,4.5 L5.6,9.4 A1.4,1.4 0 0 0 7.6,11.4 L12.9,6.1 A2.8,2.8 0 0 0 8.9,2.1 L3.4,7.6 A4.2,4.2 0 0 0 9.4,13.6 L13.5,9.5</Geometry>
+    <Geometry x:Key="I.Send">M8,13.5 V2.8 M3.5,7.2 L8,2.7 L12.5,7.2</Geometry>
+    <Geometry x:Key="I.Stop">M5,4 H11 A1,1 0 0 1 12,5 V11 A1,1 0 0 1 11,12 H5 A1,1 0 0 1 4,11 V5 A1,1 0 0 1 5,4 Z</Geometry>
+    <Geometry x:Key="I.Discord">M3.2,4.2 C4.6,3.4 5.8,3.1 6.4,3 L6.9,3.9 C7.6,3.8 8.4,3.8 9.1,3.9 L9.6,3 C10.2,3.1 11.4,3.4 12.8,4.2 C14,6 14.6,8.2 14.4,10.8 C13.4,11.6 12.3,12.1 11.2,12.4 L10.6,11.5 C10.9,11.4 11.2,11.2 11.5,11 C10.3,11.5 9.2,11.7 8,11.7 C6.8,11.7 5.7,11.5 4.5,11 C4.8,11.2 5.1,11.4 5.4,11.5 L4.8,12.4 C3.7,12.1 2.6,11.6 1.6,10.8 C1.4,8.2 2,6 3.2,4.2 Z M5.9,7.6 A0.9,0.9 0 1 0 5.9,9.4 A0.9,0.9 0 1 0 5.9,7.6 M10.1,7.6 A0.9,0.9 0 1 0 10.1,9.4 A0.9,0.9 0 1 0 10.1,7.6</Geometry>
+    <Geometry x:Key="I.Comment">M2.5,3 H13.5 A1,1 0 0 1 14.5,4 V10.5 A1,1 0 0 1 13.5,11.5 H7 L4,14 V11.5 H2.5 A1,1 0 0 1 1.5,10.5 V4 A1,1 0 0 1 2.5,3 Z</Geometry>
+
+    <!-- Board -->
+    <Geometry x:Key="I.Bug">M4.5,9.5 A3.5,4.2 0 1 1 11.5,9.5 A3.5,4.2 0 1 1 4.5,9.5 M6,5.6 A2,2 0 0 1 10,5.6 M8,6.5 V13.5 M4.6,8.5 H2 M4.6,11.5 H2.3 M11.4,8.5 H14 M11.4,11.5 H13.7 M6.4,4 L5,2.5 M9.6,4 L11,2.5</Geometry>
+    <Geometry x:Key="I.Bulb">M6,11 V10.2 C6,9 3.5,8.2 3.5,6 A4.5,4.5 0 0 1 12.5,6 C12.5,8.2 10,9 10,10.2 V11 Z M6.2,13 H9.8 M7,14.8 H9</Geometry>
+    <Geometry x:Key="I.Task">M3.5,2.5 H12.5 A1,1 0 0 1 13.5,3.5 V12.5 A1,1 0 0 1 12.5,13.5 H3.5 A1,1 0 0 1 2.5,12.5 V3.5 A1,1 0 0 1 3.5,2.5 Z M5.4,8.1 L7.2,9.9 L10.6,6.2</Geometry>
+    <Geometry x:Key="I.Todo">M2.5,8 A5.5,5.5 0 1 1 13.5,8 A5.5,5.5 0 1 1 2.5,8</Geometry>
+    <Geometry x:Key="I.Doing">M2.5,8 A5.5,5.5 0 1 1 13.5,8 A5.5,5.5 0 1 1 2.5,8 M8,5 A3,3 0 0 1 8,11 Z</Geometry>
+    <Geometry x:Key="I.Done">M2.5,8 A5.5,5.5 0 1 1 13.5,8 A5.5,5.5 0 1 1 2.5,8 M5.6,8.2 L7.2,9.8 L10.4,6.4</Geometry>
+
+    <!-- Appearance and connections -->
+    <Geometry x:Key="I.Sun">M5.2,8 A2.8,2.8 0 1 1 10.8,8 A2.8,2.8 0 1 1 5.2,8 M8,1.5 V2.8 M8,13.2 V14.5 M1.5,8 H2.8 M13.2,8 H14.5 M3.4,3.4 L4.3,4.3 M11.7,11.7 L12.6,12.6 M3.4,12.6 L4.3,11.7 M11.7,4.3 L12.6,3.4</Geometry>
+    <Geometry x:Key="I.Moon">M13.5,9.5 A5.8,5.8 0 1 1 6.5,2.5 A4.6,4.6 0 0 0 13.5,9.5 Z</Geometry>
+    <Geometry x:Key="I.Monitor">M2.5,3 H13.5 A1,1 0 0 1 14.5,4 V10 A1,1 0 0 1 13.5,11 H2.5 A1,1 0 0 1 1.5,10 V4 A1,1 0 0 1 2.5,3 Z M8,11 V13.5 M5.5,13.5 H10.5</Geometry>
+    <Geometry x:Key="I.Phone">M5,1.5 H11 A1,1 0 0 1 12,2.5 V13.5 A1,1 0 0 1 11,14.5 H5 A1,1 0 0 1 4,13.5 V2.5 A1,1 0 0 1 5,1.5 Z M7,12.5 H9</Geometry>
+    <Geometry x:Key="I.Globe">M1.5,8 A6.5,6.5 0 1 1 14.5,8 A6.5,6.5 0 1 1 1.5,8 M1.5,8 H14.5 M8,1.5 C5.6,3.5 5.6,12.5 8,14.5 M8,1.5 C10.4,3.5 10.4,12.5 8,14.5</Geometry>
+    <Geometry x:Key="I.Server">M3,2 H13 A1,1 0 0 1 14,3 V6 A1,1 0 0 1 13,7 H3 A1,1 0 0 1 2,6 V3 A1,1 0 0 1 3,2 Z M3,9 H13 A1,1 0 0 1 14,10 V13 A1,1 0 0 1 13,14 H3 A1,1 0 0 1 2,13 V10 A1,1 0 0 1 3,9 Z M4.6,4.5 H5.4 M4.6,11.5 H5.4</Geometry>
+    <Geometry x:Key="I.Terminal">M3.5,2.5 H12.5 A1.5,1.5 0 0 1 14,4 V12 A1.5,1.5 0 0 1 12.5,13.5 H3.5 A1.5,1.5 0 0 1 2,12 V4 A1.5,1.5 0 0 1 3.5,2.5 M4.8,6 L6.9,8 L4.8,10 M8.6,10 H11.2</Geometry>
+
+    <!-- Brand mark: the layers glyph in the text color. Used in the sidebar; Assets/app.ico and the Android icon are the same drawing. -->
+    <Geometry x:Key="I.BrandTop">M12,2.6 L21.2,7.2 L12,11.8 L2.8,7.2 Z</Geometry>
+    <Geometry x:Key="I.BrandMid">M2.8,11.8 L12,16.4 L21.2,11.8</Geometry>
+    <Geometry x:Key="I.BrandLow">M2.8,16.4 L12,21 L21.2,16.4</Geometry>
+
+    <!-- TrueAxis -->
+    <Geometry x:Key="I.Wheel">M1.6,8 A6.4,6.4 0 1 1 14.4,8 A6.4,6.4 0 1 1 1.6,8 M6.1,8 A1.9,1.9 0 1 1 9.9,8 A1.9,1.9 0 1 1 6.1,8 M1.6,7.4 C3.6,6.6 4.8,7 6.1,7.6 M14.4,7.4 C12.4,6.6 11.2,7 9.9,7.6 M8,9.9 V14.4</Geometry>
+    <Geometry x:Key="I.Export">M2.5,10 V12.5 A1,1 0 0 0 3.5,13.5 H12.5 A1,1 0 0 0 13.5,12.5 V10 M5,5 L8,2 L11,5 M8,2 V10</Geometry>
+    <Geometry x:Key="I.Import">M2.5,10 V12.5 A1,1 0 0 0 3.5,13.5 H12.5 A1,1 0 0 0 13.5,12.5 V10 M5,6.5 L8,9.5 L11,6.5 M8,9.5 V1.8</Geometry>
+    <Geometry x:Key="I.Power">M11.6,4.4 A5.2,5.2 0 1 1 4.4,4.4 M8,1.8 V7.6</Geometry>
+    <Geometry x:Key="I.Minimized">M3.5,2.5 H12.5 A1,1 0 0 1 13.5,3.5 V12.5 A1,1 0 0 1 12.5,13.5 H3.5 A1,1 0 0 1 2.5,12.5 V3.5 A1,1 0 0 1 3.5,2.5 Z M5.5,10.5 H10.5</Geometry>
+    <Geometry x:Key="I.Tray">M14,8.5 H10.5 L9.3,10.3 H6.7 L5.5,8.5 H2 M4.2,3.5 L2,8.5 V12.5 A1,1 0 0 0 3,13.5 H13 A1,1 0 0 0 14,12.5 V8.5 L11.8,3.5 Z</Geometry>
+    <Geometry x:Key="I.Download">M1.8,8 A6.2,6.2 0 1 1 14.2,8 A6.2,6.2 0 1 1 1.8,8 M5.5,8.2 L8,10.7 L10.5,8.2 M8,5 V10.7</Geometry>
+    <Geometry x:Key="I.Gauge">M2.2,11.5 A6,6 0 1 1 13.8,11.5 M8,10 L10.8,6.2</Geometry>
+</ResourceDictionary>

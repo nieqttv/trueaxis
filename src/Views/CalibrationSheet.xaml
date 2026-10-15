@@ -1,0 +1,23 @@
+<v:Sheet x:Class="TrueAxis.Views.CalibrationSheet"
+         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+         xmlns:v="clr-namespace:TrueAxis.Views">
+    <Border Style="{StaticResource SheetCard}">
+        <StackPanel>
+            <TextBlock Text="Button setup" Style="{StaticResource T.Title}"/>
+            <TextBlock x:Name="StepText" Style="{StaticResource T.Muted}" Margin="0,4,0,0"/>
+            <ProgressBar x:Name="Progress" Style="{StaticResource Meter}" Maximum="10" Margin="0,12,0,0"/>
+            <Border Style="{StaticResource Card}" Margin="0,16,0,0" Padding="18,16">
+                <StackPanel>
+                    <TextBlock x:Name="Prompt" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                    <TextBlock x:Name="Desc" Foreground="{DynamicResource Text2}" Margin="0,4,0,0" TextWrapping="Wrap"/>
+                    <TextBlock x:Name="Detected" Style="{StaticResource T.Muted}" Margin="0,12,0,0"/>
+                </StackPanel>
+            </Border>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,18,0,0">
+                <Button x:Name="SkipButton" Style="{StaticResource Btn}" Content="Skip button" Click="Skip_Click"/>
+                <Button x:Name="DoneButton" Style="{StaticResource Btn.Ghost}" Content="Cancel" MinWidth="84" Margin="8,0,0,0" Click="Done_Click"/>
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</v:Sheet>

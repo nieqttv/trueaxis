@@ -1,0 +1,82 @@
+<Window x:Class="TrueAxis.SetupWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="TrueAxis Setup" Width="540" Height="372" ResizeMode="NoResize"
+        WindowStartupLocation="CenterScreen"
+        Icon="Assets/app.ico"
+        Background="{DynamicResource Bg}"
+        Foreground="{DynamicResource Text}"
+        FontFamily="{StaticResource Ui}" FontSize="13"
+        UseLayoutRounding="True">
+
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="44" ResizeBorderThickness="0" GlassFrameThickness="0,0,0,1"
+                      CornerRadius="0" UseAeroCaptionButtons="False"/>
+    </WindowChrome.WindowChrome>
+
+    <Grid>
+        <!-- A soft light from the top left, the only gradient in the window -->
+        <Border IsHitTestVisible="False">
+            <Border.Background>
+                <RadialGradientBrush Center="0.1,0" GradientOrigin="0.1,0" RadiusX="0.9" RadiusY="0.9">
+                    <GradientStop Color="#14FFFFFF" Offset="0"/>
+                    <GradientStop Color="#00FFFFFF" Offset="1"/>
+                </RadialGradientBrush>
+            </Border.Background>
+        </Border>
+
+        <Grid Margin="36,0,36,28">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="44"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <Button x:Name="CloseButton" Style="{StaticResource IconBtn}" HorizontalAlignment="Right" Margin="0,6,-24,0" VerticalAlignment="Top"
+                    WindowChrome.IsHitTestVisibleInChrome="True" Click="Close_Click" ToolTip="Close">
+                <Path Style="{StaticResource Ico}" Data="{StaticResource I.Close}"/>
+            </Button>
+
+            <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,4,0,0">
+                <Path Style="{StaticResource Ico}" Data="{StaticResource I.Wheel}" StrokeThickness="1.3" TextElement.Foreground="{DynamicResource Text}"
+                      VerticalAlignment="Center">
+                    <Path.LayoutTransform><ScaleTransform ScaleX="2.25" ScaleY="2.25"/></Path.LayoutTransform>
+                </Path>
+                <StackPanel Margin="16,0,0,0" VerticalAlignment="Center">
+                    <TextBlock x:Name="Heading" FontSize="22" FontWeight="SemiBold" Text="Install TrueAxis"/>
+                    <TextBlock x:Name="VersionText" Foreground="{DynamicResource Text3}" Margin="0,2,0,0"/>
+                </StackPanel>
+            </StackPanel>
+
+            <StackPanel Grid.Row="2" Margin="0,26,0,0">
+                <TextBlock x:Name="Body" Foreground="{DynamicResource Text2}" TextWrapping="Wrap" LineHeight="20"/>
+                <Border x:Name="PathBox" Margin="0,16,0,0" Padding="10,7" CornerRadius="6" HorizontalAlignment="Left"
+                        Background="{DynamicResource Hover}" BorderBrush="{DynamicResource Border}" BorderThickness="1">
+                    <TextBlock x:Name="PathText" FontFamily="{StaticResource Mono}" FontSize="12" Foreground="{DynamicResource Text3}"
+                               TextTrimming="CharacterEllipsis" MaxWidth="440"/>
+                </Border>
+                <CheckBox x:Name="Option" Style="{StaticResource Switch}" Margin="0,18,0,0"/>
+            </StackPanel>
+
+            <Grid Grid.Row="3">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <Grid x:Name="Bar" Height="2" Margin="0,0,0,18" Opacity="0">
+                    <Border Background="{DynamicResource Border}" CornerRadius="1"/>
+                    <Border x:Name="BarFill" Background="{DynamicResource Accent}" CornerRadius="1" HorizontalAlignment="Left" Width="0"/>
+                </Grid>
+                <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right">
+                    <Button x:Name="SecondaryButton" Style="{StaticResource Btn.Ghost}" Content="Cancel" MinWidth="84" Click="Close_Click"/>
+                    <Button x:Name="PrimaryButton" Style="{StaticResource Btn.Primary}" Content="Install" MinWidth="104" Margin="8,0,0,0"
+                            Click="Primary_Click" IsDefault="True"/>
+                </StackPanel>
+            </Grid>
+        </Grid>
+
+        <Rectangle Fill="{DynamicResource GrainBrush}" IsHitTestVisible="False"
+                   RenderOptions.BitmapScalingMode="NearestNeighbor" SnapsToDevicePixels="True"/>
+    </Grid>
+</Window>
