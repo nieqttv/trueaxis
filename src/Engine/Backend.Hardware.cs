@@ -160,6 +160,7 @@ public sealed partial class Backend
 
     void Reassert(bool pulse = false, bool showStatus = false)
     {
+        if (ReadOnly) return;
         var vendor = HardwareVendor();
         if (vendor is not ("logitech" or "moza"))
         {

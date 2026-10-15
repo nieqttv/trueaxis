@@ -32,7 +32,12 @@ public static class Install
 
     public static bool IsUninstall(string[] args) => args.Contains("--uninstall");
 
-    public static bool IsSilent(string[] args) => args.Any(a => a.ToUpperInvariant() is "/VERYSILENT" or "/SILENT" or "/QUIET");
+    /// <summary>
+    /// Silent install. 4.x's updater starts the setup with /INSTALLDIR=, /LOG= and /NOSTART plus the manifest's
+    /// installer_args, so /INSTALLDIR= alone also means silent.
+    /// </summary>
+    public static bool IsSilent(string[] args) => args.Any(a => a.ToUpperInvariant() is "/VERYSILENT" or "/SILENT" or "/QUIET"
+        || a.StartsWith("/INSTALLDIR=", StringComparison.OrdinalIgnoreCase));
 
     static string? Arg(string[] args, string prefix)
     {

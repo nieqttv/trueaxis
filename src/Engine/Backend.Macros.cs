@@ -180,6 +180,7 @@ public sealed partial class Backend
 
     void SaveMacros()
     {
+        if (ReadOnly) return;
         if (_macrosLoadFailed && _macros.Count == 0 && _triggers.Count == 0) return;
         _macrosLoadFailed = false;
         try

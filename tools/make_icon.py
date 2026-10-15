@@ -1,11 +1,11 @@
-"""Build Assets/app.ico: a black rounded square with a light steering wheel, Taelo style."""
+"""Build src/Assets/app.ico: a black rounded square with a light steering wheel, Taelo style."""
 import math
 import os
 import sys
 from PIL import Image, ImageDraw
 
 S = 1024
-out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), "..", "Assets", "app.ico")
+out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), "..", "src", "Assets", "app.ico")
 
 img = Image.new("RGBA", (S, S), (0, 0, 0, 0))
 d = ImageDraw.Draw(img)

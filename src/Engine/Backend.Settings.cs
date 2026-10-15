@@ -23,7 +23,7 @@ public sealed partial class Backend
 
     void SaveButtonMapping(bool force = false)
     {
-        if (!force && _initializing) return;
+        if (ReadOnly || (!force && _initializing)) return;
         try
         {
             Json.SaveAtomic(Paths.Buttons, MapToJson(_buttonMapping));
@@ -127,7 +127,7 @@ public sealed partial class Backend
     /// <summary>Save settings. Without force the write is coalesced over 250 ms, as 4.x did.</summary>
     public void SaveSettings(bool force = false)
     {
-        if (!force && _initializing) return;
+        if (ReadOnly || (!force && _initializing)) return;
         SyncSlotFromUi(_activeSlot);
         Publish();
         if (!force)

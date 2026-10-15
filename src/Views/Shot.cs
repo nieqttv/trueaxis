@@ -11,8 +11,9 @@ using TrueAxis.Engine;
 namespace TrueAxis.Views;
 
 /// <summary>
-/// TrueAxis.exe --shot out.png [drive|wheel|setup] [dark|light] [sheet]: renders the window offscreen to a PNG, with
-/// no input thread, no saving and no network, to check layouts without the app running.
+/// TrueAxis.exe --shot out.png [drive|wheel|setup] [dark|light] [sheet] [live] [2x]: renders the window offscreen to a
+/// PNG, with no saving and no network, to check layouts without the app running. live reads the real settings and
+/// controllers (read only); 2x renders at double resolution for the website.
 /// </summary>
 public static class Shot
 {
@@ -23,6 +24,21 @@ public static class Shot
         var theme = args.Contains("dark") ? "dark" : "light";
         ThemeManager.Init(theme);
         var backend = new Backend(app.Dispatcher);
+        var live = args.Contains("live");
+        if (live) backend.StartReadOnly();
+        // device:<part of the name> picks that controller once the list is in
+        var pick = args.FirstOrDefault(a => a.StartsWith("device:", StringComparison.OrdinalIgnoreCase))?.Substring(7);
+        if (live && !string.IsNullOrEmpty(pick))
+        {
+            var select = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(900) };
+            select.Tick += (_, _) =>
+            {
+                select.Stop();
+                var i = backend.Devices.ToList().FindIndex(d => d.IndexOf(pick, StringComparison.OrdinalIgnoreCase) >= 0);
+                if (i >= 0) backend.SelectDevice(i);
+            };
+            select.Start();
+        }
         var window = new MainWindow(backend)
         {
             ShowActivated = false,
@@ -51,15 +67,17 @@ public static class Shot
         if (sheet != null) window.ShowSheet(sheet);
 
         // Let fades finish before the capture
-        var wait = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(600) };
+        var wait = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(live ? 2000 : 600) };
         wait.Tick += (_, _) =>
         {
             wait.Stop();
             var root = (FrameworkElement)window.Content;
             var dpi = VisualTreeHelper.GetDpi(window);
-            var w = (int)Math.Ceiling(root.ActualWidth * dpi.DpiScaleX);
-            var h = (int)Math.Ceiling(root.ActualHeight * dpi.DpiScaleY);
-            var bmp = new RenderTargetBitmap(w, h, 96 * dpi.DpiScaleX, 96 * dpi.DpiScaleY, PixelFormats.Pbgra32);
+            var sx = args.Contains("2x") ? 2 : dpi.DpiScaleX;
+            var sy = args.Contains("2x") ? 2 : dpi.DpiScaleY;
+            var w = (int)Math.Ceiling(root.ActualWidth * sx);
+            var h = (int)Math.Ceiling(root.ActualHeight * sy);
+            var bmp = new RenderTargetBitmap(w, h, 96 * sx, 96 * sy, PixelFormats.Pbgra32);
             bmp.Render(root);
             var enc = new PngBitmapEncoder();
             enc.Frames.Add(BitmapFrame.Create(bmp));

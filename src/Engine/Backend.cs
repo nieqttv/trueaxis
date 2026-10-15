@@ -137,6 +137,24 @@ public sealed partial class Backend : INotifyPropertyChanged
         Every(TimeSpan.FromSeconds(8), () => Reassert());
     }
 
+    /// <summary>
+    /// For --shot live: loads the real settings and reads the controllers, but never saves, never talks to the wheel
+    /// hardware and never goes online.
+    /// </summary>
+    public static bool ReadOnly { get; private set; }
+
+    public void StartReadOnly()
+    {
+        ReadOnly = true;
+        LoadButtonMapping();
+        LoadSettings();
+        LoadMacros();
+        var hub = InputHub.Instance;
+        hub.Start();
+        After(100, RefreshDevices);
+        After(400, RestoreDeviceSelection);
+    }
+
     void After(int ms, Action a) => Timer(ms, a).Start();
 
     void Every(TimeSpan interval, Action a)
