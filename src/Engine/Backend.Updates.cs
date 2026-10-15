@@ -19,7 +19,13 @@ public sealed partial class Backend
     public const string Platform = "windows-x64";
     static readonly string[] SiteBases = { "https://trueaxis.nl", "https://trueaccess.nl" };
     static readonly HashSet<string> TrustedHosts = new(StringComparer.OrdinalIgnoreCase) { "trueaxis.nl", "www.trueaxis.nl", "trueaccess.nl", "www.trueaccess.nl" };
-    const string VersionUrl = "https://trueaxis.nl/version.json";
+    /// <summary>
+    /// TRUEAXIS_UPDATE_URL points the update check at a local test server (loopback only, http allowed there),
+    /// so the full update path can be tried without publishing. Unset, nothing changes.
+    /// </summary>
+    static readonly Uri? TestUpdateUrl =
+        Uri.TryCreate(Environment.GetEnvironmentVariable("TRUEAXIS_UPDATE_URL") ?? "", UriKind.Absolute, out var t) && t.IsLoopback ? t : null;
+    static string VersionUrl => TestUpdateUrl?.AbsoluteUri ?? "https://trueaxis.nl/version.json";
     const string DownloadPage = "https://trueaxis.nl/versions-competitive.html";
     const string VigemUrl = "https://github.com/nefarius/ViGEmBus/releases/download/v1.22.0/ViGEmBus_1.22.0_x64_x86_arm64.exe";
     static string UserAgent => $"TrueAxis/{CurrentVersion} ({Channel})";
@@ -128,7 +134,8 @@ public sealed partial class Backend
         var raw = (d["download_url"] as string ?? d["url"] as string ?? "").Trim();
         if (raw.Length == 0) throw new FormatException("Update manifest is missing download_url");
         var url = new Uri(new Uri(VersionUrl), raw);
-        if (url.Scheme != "https" || !TrustedHosts.Contains(url.Host)) throw new FormatException("Update download URL is not trusted");
+        var test = TestUpdateUrl != null && url.IsLoopback;
+        if (!test && (url.Scheme != "https" || !TrustedHosts.Contains(url.Host))) throw new FormatException("Update download URL is not trusted");
         string Str(params string[] keys) => keys.Select(k => d[k] is { } v ? Convert.ToString(v, System.Globalization.CultureInfo.InvariantCulture) : null).FirstOrDefault(v => !string.IsNullOrEmpty(v))?.Trim() ?? "";
         var rawSize = d["size"] ?? d["size_bytes"];
         long? size = rawSize == null ? null : (long)Json.ToDouble(rawSize, -1);
