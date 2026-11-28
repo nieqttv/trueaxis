@@ -498,8 +498,9 @@ public sealed partial class Backend
         if (_macro == null) return;
         InputHub.Instance.Invoke(() =>
         {
+            if (_macro is not { } run) return;
+            foreach (var i in run.Down.ToList()) SetMacroButton(run, i, false);
             _macro = null;
-            ReleaseOutputs();
         });
         Ui(() => Notify(nameof(MacroPlaying)));
         Status("Macro playback stopped", Tone.Muted);
@@ -514,7 +515,6 @@ public sealed partial class Backend
             return;
         }
         if (!_table.Macros.TryGetValue(name, out var m)) return;
-        ReleaseOutputs();
         var mapping = m.Obj("button_mapping") is { } bm ? MapFromJson(bm) : _config.ButtonNames;
         var run = new MacroRun
         {
@@ -576,22 +576,24 @@ public sealed partial class Backend
         else run.Down.Remove(index);
     }
 
-    /// <summary>Advance the playing macro and build its report. False when it just finished. Input thread.</summary>
-    bool StepMacro(MapConfig c, out PadState state)
+    /// <summary>Advance the playing macro and build its report on top of the live buttons. Input thread.</summary>
+    PadState StepMacro(MapConfig c, PadState live)
     {
         var run = _macro!;
         var now = run.Clock.Elapsed.TotalMilliseconds;
         var finished = run.Custom ? StepCustom(run, now) : StepRecorded(run, c, now);
-        state = run.Axes;
-        state.Buttons = run.Bits;
-        if (!finished) return true;
+        if (!finished)
+        {
+            var state = run.Axes;
+            state.Buttons = (ushort)(live.Buttons | run.Bits);
+            return state;
+        }
 
         foreach (var i in run.Down.ToList()) SetMacroButton(run, i, false);
         _macro = null;
-        ReleaseOutputs();
         Ui(() => Notify(nameof(MacroPlaying)));
         Status($"Macro '{run.Name}' completed", Tone.Success);
-        return false;
+        return live;
     }
 
     static int[] ActionButtons(JObj a) => (a.Arr("buttons") ?? new List<object?>()).Select(b => Json.ToInt(b)).ToArray();

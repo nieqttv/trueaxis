@@ -155,12 +155,8 @@ public sealed partial class Backend
         }
 
         var suppressed = CheckMacroTriggers(_buttons);
-        PadState state;
-        if (_macro != null)
-        {
-            if (!StepMacro(c, out state)) return;
-        }
-        else state = Mapper.Build(_axes, _buttons, pedals, c, _toggle, suppressed.Count > 0 ? suppressed : null, _liveKeys);
+        var state = Mapper.Build(_axes, _buttons, pedals, c, _toggle, suppressed.Count > 0 ? suppressed : null, _liveKeys);
+        if (_macro != null) state = StepMacro(c, state);
         try { _pad.Send(state); }
         catch (Exception e) { Log.Write("[VIGEM] " + e.Message); }
     }
