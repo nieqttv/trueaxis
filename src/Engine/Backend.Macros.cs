@@ -576,7 +576,7 @@ public sealed partial class Backend
         else run.Down.Remove(index);
     }
 
-    /// <summary>Advance the playing macro and build its report on top of the live buttons. Input thread.</summary>
+    /// <summary>Advance the playing macro and build its report on top of the live input. Input thread.</summary>
     PadState StepMacro(MapConfig c, PadState live)
     {
         var run = _macro!;
@@ -584,9 +584,13 @@ public sealed partial class Backend
         var finished = run.Custom ? StepCustom(run, now) : StepRecorded(run, c, now);
         if (!finished)
         {
-            var state = run.Axes;
-            state.Buttons = (ushort)(live.Buttons | run.Bits);
-            return state;
+            var m = run.Axes;
+            live.LeftX = Drive(m.LeftX, live.LeftX);
+            live.RightY = Drive(m.RightY, live.RightY);
+            live.LeftTrigger = Drive(m.LeftTrigger, live.LeftTrigger);
+            live.RightTrigger = Drive(m.RightTrigger, live.RightTrigger);
+            live.Buttons |= run.Bits;
+            return live;
         }
 
         foreach (var i in run.Down.ToList()) SetMacroButton(run, i, false);
@@ -595,6 +599,10 @@ public sealed partial class Backend
         Status($"Macro '{run.Name}' completed", Tone.Success);
         return live;
     }
+
+    // The macro drives an axis only while it is more than 3% away from rest; otherwise live input passes through
+    static short Drive(short macro, short live) => Math.Abs((int)macro) > 983 ? macro : live;
+    static byte Drive(byte macro, byte live) => macro > 7 ? macro : live;
 
     static int[] ActionButtons(JObj a) => (a.Arr("buttons") ?? new List<object?>()).Select(b => Json.ToInt(b)).ToArray();
 

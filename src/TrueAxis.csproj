@@ -20,8 +20,8 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <StartupObject>TrueAxis.Program</StartupObject>
     <EnableDefaultApplicationDefinition>false</EnableDefaultApplicationDefinition>
-    <Version>5.1.1</Version>
-    <FileVersion>5.1.1.0</FileVersion>
+    <Version>5.1.2</Version>
+    <FileVersion>5.1.2.0</FileVersion>
     <Product>TrueAxis</Product>
     <Company>nieqtv</Company>
     <Copyright>nieqtv</Copyright>

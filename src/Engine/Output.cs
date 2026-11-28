@@ -110,7 +110,8 @@ public sealed class VirtualPad : IDisposable
 /// <summary>Keyboard output for buttons mapped to keys. Sends the virtual key with its scan code, as games read either.</summary>
 public static class Keys
 {
-    static readonly HashSet<ushort> Down = new();
+    // Hold count per key, so live input and a macro sharing a key only release it when both let go
+    static readonly Dictionary<ushort, int> Down = new();
     static readonly object Gate = new();
 
     public static void Press(ushort vk) => Send(vk, up: false);
@@ -120,8 +121,12 @@ public static class Keys
     {
         lock (Gate)
         {
-            if (up && !Down.Remove(vk)) return;
-            if (!up && !Down.Add(vk)) return;
+            Down.TryGetValue(vk, out var n);
+            if (up && n == 0) return;
+            n += up ? -1 : 1;
+            if (n == 0) Down.Remove(vk);
+            else Down[vk] = n;
+            if (n != (up ? 0 : 1)) return;
         }
         var scan = (ushort)MapVirtualKey(vk, 0);
         uint flags = up ? 0x0002u : 0u; // KEYEVENTF_KEYUP
@@ -138,7 +143,11 @@ public static class Keys
     public static void ReleaseAll()
     {
         ushort[] held;
-        lock (Gate) held = new List<ushort>(Down).ToArray();
+        lock (Gate)
+        {
+            held = new List<ushort>(Down.Keys).ToArray();
+            foreach (var vk in held) Down[vk] = 1;
+        }
         foreach (var vk in held) Release(vk);
     }
 
