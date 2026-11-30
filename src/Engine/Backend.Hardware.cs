@@ -74,6 +74,7 @@ sealed class HardwareWorker
             {
                 r.RangeOk = Wheel.SetMozaRange(Math.Min(2000, r.Degrees));
                 r.Applied = Wheel.MozaApplied;
+                r.SpringOk = Wheel.SetMozaSpring(r.Spring);
             }
         }
         else if (r.Vendor == "logitech")
@@ -154,9 +155,9 @@ public sealed partial class Backend
     /// <summary>True when the selected device is a wheel brand TrueAxis can drive directly (Logitech or MOZA).</summary>
     public bool HardwareCapable => HardwareVendor() is "logitech" or "moza";
 
-    public string CenterSpringHint => HardwareVendor() == "logitech"
+    public string CenterSpringHint => HardwareCapable
         ? $"Hardware autocenter at {(int)Math.Round(_centerSpring * 100)}%"
-        : "Hardware autocenter needs a Logitech wheel";
+        : "Hardware autocenter needs a Logitech or MOZA wheel";
 
     void Reassert(bool pulse = false, bool showStatus = false)
     {

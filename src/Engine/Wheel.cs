@@ -542,7 +542,7 @@ public static class Wheel
     public static bool MozaReady() => MozaPorts().Length > 0 || LoadMoza(false);
 
     // Pit House serial protocol as documented by boxflat: 7E len group device id payload checksum, wheelbase is device 19
-    const byte BaseRead = 40, BaseWrite = 41, BaseLimit = 1, BaseMaxAngle = 23;
+    const byte BaseRead = 40, BaseWrite = 41, BaseLimit = 1, BaseSpring = 9, BaseMaxAngle = 23;
 
     static string[] MozaPorts()
     {
@@ -588,25 +588,23 @@ public static class Wheel
         return (byte)s;
     }
 
-    static bool SetMozaSerial(int degrees)
+    static int MozaSet(SerialPort p, byte id, int value)
     {
-        var half = degrees / 2;
+        // Every write lands in flash, so only write when the base differs
+        if (MozaBase(p, BaseRead, id, 0) == value) return value;
+        MozaBase(p, BaseWrite, id, value);
+        return MozaBase(p, BaseRead, id, 0);
+    }
+
+    static bool OnMozaPort(Func<SerialPort, string, bool> work)
+    {
         foreach (var name in MozaPorts())
         {
             try
             {
                 using var p = new SerialPort(name, 115200) { ReadTimeout = 300, WriteTimeout = 300 };
                 p.Open();
-                // Every write lands in flash, so only write when the base differs
-                if (MozaBase(p, BaseRead, BaseLimit, 0) != half)
-                {
-                    MozaBase(p, BaseWrite, BaseLimit, half);
-                    MozaBase(p, BaseWrite, BaseMaxAngle, half);
-                }
-                var limit = MozaBase(p, BaseRead, BaseLimit, 0) * 2;
-                MozaApplied = limit;
-                MozaStatus = limit == half * 2 ? $"MOZA range set to {limit} degrees on {name}" : $"MOZA range mismatch: requested {half * 2}, readback {limit}";
-                return limit == half * 2;
+                return work(p, name);
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException or TimeoutException or InvalidOperationException)
             {
@@ -615,6 +613,23 @@ public static class Wheel
         }
         return false;
     }
+
+    static bool SetMozaSerial(int degrees) => OnMozaPort((p, name) =>
+    {
+        var half = degrees / 2;
+        MozaSet(p, BaseMaxAngle, half);
+        var limit = MozaSet(p, BaseLimit, half) * 2;
+        MozaApplied = limit;
+        MozaStatus = limit == half * 2 ? $"MOZA range set to {limit} degrees on {name}" : $"MOZA range mismatch: requested {half * 2}, readback {limit}";
+        return limit == half * 2;
+    });
+
+    /// <summary>The base's own wheel spring, 0 to 1. Needs the serial port, so not while Pit House runs.</summary>
+    public static bool SetMozaSpring(double strength) => OnMozaPort((p, _) =>
+    {
+        var v = (int)Math.Round(strength * 1000);
+        return MozaSet(p, BaseSpring, v) == v;
+    });
 
     public static string MozaSdkStatus() =>
         _moza != IntPtr.Zero ? $"MOZA SDK ready ({_mozaDir})" : _mozaError.Length > 0 ? _mozaError : "MOZA SDK not checked";
