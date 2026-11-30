@@ -1,19 +1,21 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.IO.Ports;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
+using Microsoft.Win32;
 using TrueAxis.Core;
 
 namespace TrueAxis.Engine;
 
 /// <summary>
 /// Physical wheel controls: steering range and autocenter for Logitech (lg4ff, DFP, G923 PS mode, HID++ on G920/G923 Xbox)
-/// and steering range for MOZA through the official SDK. The protocol bytes are the ones 4.x sent.
+/// and steering range for MOZA over its serial port or the official SDK. The protocol bytes are the ones 4.x sent.
 /// </summary>
 public static class Wheel
 {
@@ -537,7 +539,82 @@ public static class Wheel
         }
     }
 
-    public static bool MozaReady() => LoadMoza(false);
+    public static bool MozaReady() => MozaPorts().Length > 0 || LoadMoza(false);
+
+    // Pit House serial protocol as documented by boxflat: 7E len group device id payload checksum, wheelbase is device 19
+    const byte BaseRead = 40, BaseWrite = 41, BaseLimit = 1, BaseMaxAngle = 23;
+
+    static string[] MozaPorts()
+    {
+        var present = SerialPort.GetPortNames();
+        using var usb = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Enum\USB");
+        if (usb == null) return new string[0];
+        return usb.GetSubKeyNames()
+            .Where(k => k.StartsWith("VID_346E", StringComparison.OrdinalIgnoreCase))
+            .SelectMany(k =>
+            {
+                using var dev = usb.OpenSubKey(k);
+                return dev?.GetSubKeyNames().Select(i => Registry.GetValue($@"{dev.Name}\{i}\Device Parameters", "PortName", null) as string).ToList()
+                    ?? new List<string?>();
+            })
+            .Where(p => p != null && present.Contains(p)).Select(p => p!).Distinct().ToArray();
+    }
+
+    static int MozaBase(SerialPort p, byte group, byte id, int value)
+    {
+        var f = new byte[] { 0x7E, 3, group, 19, id, (byte)(value >> 8), (byte)value, 0 };
+        f[7] = MozaSum(f, 7);
+        p.DiscardInBuffer();
+        p.Write(f, 0, f.Length);
+        var end = DateTime.UtcNow.AddMilliseconds(600);
+        // The base also streams log frames, so skip everything but the matching reply
+        while (DateTime.UtcNow < end)
+        {
+            if (p.ReadByte() != 0x7E) continue;
+            var len = p.ReadByte();
+            var r = new byte[len + 5];
+            r[0] = 0x7E;
+            r[1] = (byte)len;
+            for (var i = 2; i < r.Length; i += p.Read(r, i, r.Length - i)) { }
+            if (len == 3 && r[2] == (group | 0x80) && r[3] == 0x31 && r[4] == id && r[7] == MozaSum(r, 7)) return r[5] << 8 | r[6];
+        }
+        throw new TimeoutException("no reply from the wheelbase");
+    }
+
+    static byte MozaSum(byte[] f, int n)
+    {
+        var s = 13;
+        for (var i = 0; i < n; i++) s += f[i];
+        return (byte)s;
+    }
+
+    static bool SetMozaSerial(int degrees)
+    {
+        var half = degrees / 2;
+        foreach (var name in MozaPorts())
+        {
+            try
+            {
+                using var p = new SerialPort(name, 115200) { ReadTimeout = 300, WriteTimeout = 300 };
+                p.Open();
+                // Every write lands in flash, so only write when the base differs
+                if (MozaBase(p, BaseRead, BaseLimit, 0) != half)
+                {
+                    MozaBase(p, BaseWrite, BaseLimit, half);
+                    MozaBase(p, BaseWrite, BaseMaxAngle, half);
+                }
+                var limit = MozaBase(p, BaseRead, BaseLimit, 0) * 2;
+                MozaApplied = limit;
+                MozaStatus = limit == half * 2 ? $"MOZA range set to {limit} degrees on {name}" : $"MOZA range mismatch: requested {half * 2}, readback {limit}";
+                return limit == half * 2;
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException or TimeoutException or InvalidOperationException)
+            {
+                MozaStatus = $"MOZA {name}: {e.Message}";
+            }
+        }
+        return false;
+    }
 
     public static string MozaSdkStatus() =>
         _moza != IntPtr.Zero ? $"MOZA SDK ready ({_mozaDir})" : _mozaError.Length > 0 ? _mozaError : "MOZA SDK not checked";
@@ -545,12 +622,15 @@ public static class Wheel
     public static bool SetMozaRange(int degrees)
     {
         MozaApplied = null;
+        var target = Math.Max(90, Math.Min(2000, degrees));
+        // The SDK only works while Pit House runs, and then Pit House holds the serial port
+        if (SetMozaSerial(target)) return true;
+        if (MozaApplied != null) return false;
         if (!LoadMoza(true))
         {
             MozaStatus = "MOZA SDK unavailable: " + MozaSdkStatus();
             return false;
         }
-        var target = Math.Max(90, Math.Min(2000, degrees));
         try
         {
             var err = _setAngle!(target, target);

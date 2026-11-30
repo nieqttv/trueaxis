@@ -50,6 +50,12 @@ internal static unsafe class Sdl
     static extern IntPtr SDL_JoystickName(IntPtr joystick);
 
     [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+    static extern ushort SDL_JoystickGetDeviceVendor(int index);
+
+    [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+    static extern ushort SDL_JoystickGetVendor(IntPtr joystick);
+
+    [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
     public static extern int SDL_JoystickInstanceID(IntPtr joystick);
 
     [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
@@ -103,8 +109,12 @@ internal static unsafe class Sdl
     }
 
     public static string Error => Utf8(SDL_GetError());
-    public static string NameForIndex(int index) => Utf8(SDL_JoystickNameForIndex(index));
-    public static string Name(IntPtr joystick) => Utf8(SDL_JoystickName(joystick));
+    public static string NameForIndex(int index) => Branded(Utf8(SDL_JoystickNameForIndex(index)), SDL_JoystickGetDeviceVendor(index));
+    public static string Name(IntPtr joystick) => Branded(Utf8(SDL_JoystickName(joystick)), SDL_JoystickGetVendor(joystick));
+
+    // MOZA bases report names like "R3 Racing Wheel and Pedals" without the brand
+    static string Branded(string name, ushort vendor) =>
+        vendor == Wheel.MozaVid && name.Length > 0 && name.IndexOf("moza", StringComparison.OrdinalIgnoreCase) < 0 ? "MOZA " + name : name;
 
     static string Utf8(IntPtr p)
     {
