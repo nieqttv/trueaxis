@@ -55,6 +55,12 @@ public partial class WheelPage : UserControl
             : deg <= 1080 ? "Extended range - requires matching wheel hardware support"
             : "Direct drive range - requires vendor hardware support";
         SpringHint.Visibility = _b.CenterSpring > 0 ? Visibility.Visible : Visibility.Collapsed;
+        MozaPanel.Visibility = _b.IsMoza ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    void Effect_Changed(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (IsLoaded) _b?.SetMozaEffect(int.Parse((string)((Slider)sender).Tag), e.NewValue);
     }
 
     void Range_Changed(object sender, RoutedPropertyChangedEventArgs<double> e)

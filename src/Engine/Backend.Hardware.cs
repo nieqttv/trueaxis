@@ -15,12 +15,14 @@ sealed class HardwareRequest
     public string Hint = "";
     public int Degrees;
     public double Spring;
+    public double?[] Effects = new double?[4];
     public bool Pulse;
     public bool ShowStatus;
     // results
     public bool RangeOk;
     public bool SpringOk;
     public int? Applied;
+    public double[]? EffectsHeld;
 }
 
 /// <summary>Runs slow driver calls off the UI thread, keeping at most one newer request queued, as 4.x did.</summary>
@@ -75,6 +77,7 @@ sealed class HardwareWorker
                 r.RangeOk = Wheel.SetMozaRange(Math.Min(2000, r.Degrees));
                 r.Applied = Wheel.MozaApplied;
                 r.SpringOk = Wheel.SetMozaSpring(r.Spring);
+                r.EffectsHeld = Wheel.SetMozaEffects(r.Effects);
             }
         }
         else if (r.Vendor == "logitech")
@@ -175,6 +178,7 @@ public sealed partial class Backend
             Hint = LogitechHint(),
             Degrees = _steeringRange,
             Spring = Math.Max(0, Math.Min(1, _centerSpring)),
+            Effects = (double?[])_mozaEffects.Clone(),
             Pulse = pulse,
             ShowStatus = showStatus,
         });
@@ -184,6 +188,14 @@ public sealed partial class Backend
 
     void HardwareFinished(HardwareRequest r)
     {
+        // Sliders never moved show what the base already holds, so nothing set in Pit House gets overwritten
+        if (r.EffectsHeld is { } held)
+            for (var i = 0; i < held.Length; i++)
+                if (_mozaEffects[i] == null)
+                {
+                    _mozaEffects[i] = held[i];
+                    Notify(EffectNames[i]);
+                }
         // A result for an older device or setting must not overwrite the current one
         if (r.Id != _hardwareRequest || r.Hint != LogitechHint()) return;
         _lastHardwareRange = r.RangeOk ? r.Applied : null;
@@ -198,6 +210,25 @@ public sealed partial class Backend
         if (v == _steeringRange) return;
         _steeringRange = v;
         Notify(nameof(SteeringRange));
+        Restart(_hardwareApplyTimer);
+        SaveSettings();
+    }
+
+    static readonly string[] EffectNames = { nameof(MozaDamper), nameof(MozaFriction), nameof(MozaInertia), nameof(MozaSpeed) };
+    readonly double?[] _mozaEffects = new double?[4];
+
+    public bool IsMoza => HardwareVendor() == "moza";
+    public double MozaDamper => _mozaEffects[0] ?? 0;
+    public double MozaFriction => _mozaEffects[1] ?? 0;
+    public double MozaInertia => _mozaEffects[2] ?? 0;
+    public double MozaSpeed => _mozaEffects[3] ?? 0;
+
+    public void SetMozaEffect(int index, double value)
+    {
+        var v = Math.Max(0, Math.Min(1, value));
+        if (_mozaEffects[index] is { } old && Math.Abs(v - old) < 1e-9) return;
+        _mozaEffects[index] = v;
+        Notify(EffectNames[index]);
         Restart(_hardwareApplyTimer);
         SaveSettings();
     }

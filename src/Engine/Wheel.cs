@@ -624,6 +624,25 @@ public static class Wheel
         return limit == half * 2;
     });
 
+    // Damper, friction, natural inertia (100 to 500%) and max wheel speed (0 to 200%) as raw base ranges
+    static readonly (byte Id, int Min, int Max)[] MozaEffects = { (7, 0, 1000), (8, 0, 1000), (4, 1000, 5000), (10, 0, 2000) };
+
+    /// <summary>Sets each effect to its 0 to 1 value, or only reads it where the value is null. Returns what the base holds.</summary>
+    public static double[]? SetMozaEffects(double?[] values)
+    {
+        double[]? held = null;
+        OnMozaPort((p, _) =>
+        {
+            held = MozaEffects.Select((e, i) =>
+            {
+                var raw = values[i] is { } v ? MozaSet(p, e.Id, (int)Math.Round(e.Min + v * (e.Max - e.Min))) : MozaBase(p, BaseRead, e.Id, 0);
+                return Math.Max(0, Math.Min(1, (raw - e.Min) / (double)(e.Max - e.Min)));
+            }).ToArray();
+            return true;
+        });
+        return held;
+    }
+
     /// <summary>The base's own wheel spring, 0 to 1. Needs the serial port, so not while Pit House runs.</summary>
     public static bool SetMozaSpring(double strength) => OnMozaPort((p, _) =>
     {

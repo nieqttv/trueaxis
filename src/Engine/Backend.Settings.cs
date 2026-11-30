@@ -91,6 +91,9 @@ public sealed partial class Backend
         }
         _steeringRange = s.Int("steering_range", 900);
         _centerSpring = s.Num("center_spring");
+        if (s.Arr("moza_effects") is { } effects)
+            for (var i = 0; i < Math.Min(effects.Count, _mozaEffects.Length); i++)
+                _mozaEffects[i] = effects[i] == null ? null : Json.ToDouble(effects[i]);
         _centerSpringWidth = s.Num("center_spring_width", 0.05);
         _rampWidth = s.Num("center_spring_ramp_width", 5.0);
         _neutralButton = ButtonSetting(s["neutral_steering_button"]);
@@ -165,6 +168,7 @@ public sealed partial class Backend
             s["theme_mode"] = _themeMode;
             s["steering_range"] = (long)_steeringRange;
             s["center_spring"] = _centerSpring;
+            s["moza_effects"] = _mozaEffects.Select(v => v is { } d ? (object?)d : null).ToList();
             s["center_spring_width"] = _centerSpringWidth;
             s["center_spring_ramp"] = false;
             s["center_spring_ramp_width"] = _rampWidth;

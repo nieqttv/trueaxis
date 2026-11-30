@@ -38,5 +38,44 @@
                        Text="{Binding CenterSpring, StringFormat={}{0:P0}}"/>
         </Grid>
         <TextBlock x:Name="SpringHint" Style="{StaticResource T.Muted}" Margin="28,8,28,0" TextWrapping="Wrap" Text="{Binding CenterSpringHint}"/>
+
+        <StackPanel x:Name="MozaPanel">
+            <Border Style="{StaticResource Line}" Margin="0,18,0,16"/>
+            <Grid Margin="28,0,28,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="130"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="70"/>
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition/>
+                    <RowDefinition Height="12"/>
+                    <RowDefinition/>
+                    <RowDefinition Height="12"/>
+                    <RowDefinition/>
+                    <RowDefinition Height="12"/>
+                    <RowDefinition/>
+                </Grid.RowDefinitions>
+                <TextBlock Text="Damper" Style="{StaticResource RowLabel}" ToolTip="Resistance that grows with turning speed"/>
+                <Slider Grid.Column="1" Tag="0" Minimum="0" Maximum="1" TickFrequency="0.01" IsSnapToTickEnabled="True" SmallChange="0.01" LargeChange="0.1"
+                        Value="{Binding MozaDamper, Mode=OneWay}" ValueChanged="Effect_Changed" VerticalAlignment="Center"/>
+                <TextBlock Grid.Column="2" Style="{StaticResource Value}" HorizontalAlignment="Right" Text="{Binding MozaDamper, StringFormat={}{0:P0}}"/>
+
+                <TextBlock Grid.Row="2" Text="Friction" Style="{StaticResource RowLabel}" ToolTip="Constant resistance"/>
+                <Slider Grid.Row="2" Grid.Column="1" Tag="1" Minimum="0" Maximum="1" TickFrequency="0.01" IsSnapToTickEnabled="True" SmallChange="0.01" LargeChange="0.1"
+                        Value="{Binding MozaFriction, Mode=OneWay}" ValueChanged="Effect_Changed" VerticalAlignment="Center"/>
+                <TextBlock Grid.Row="2" Grid.Column="2" Style="{StaticResource Value}" HorizontalAlignment="Right" Text="{Binding MozaFriction, StringFormat={}{0:P0}}"/>
+
+                <TextBlock Grid.Row="4" Text="Inertia" Style="{StaticResource RowLabel}" ToolTip="How heavy the wheel feels"/>
+                <Slider Grid.Row="4" Grid.Column="1" Tag="2" Minimum="0" Maximum="1" TickFrequency="0.01" IsSnapToTickEnabled="True" SmallChange="0.01" LargeChange="0.1"
+                        Value="{Binding MozaInertia, Mode=OneWay}" ValueChanged="Effect_Changed" VerticalAlignment="Center"/>
+                <TextBlock Grid.Row="4" Grid.Column="2" Style="{StaticResource Value}" HorizontalAlignment="Right" Text="{Binding MozaInertia, StringFormat={}{0:P0}}"/>
+
+                <TextBlock Grid.Row="6" Text="Max speed" Style="{StaticResource RowLabel}" ToolTip="How fast the wheel may spin"/>
+                <Slider Grid.Row="6" Grid.Column="1" Tag="3" Minimum="0" Maximum="1" TickFrequency="0.01" IsSnapToTickEnabled="True" SmallChange="0.01" LargeChange="0.1"
+                        Value="{Binding MozaSpeed, Mode=OneWay}" ValueChanged="Effect_Changed" VerticalAlignment="Center"/>
+                <TextBlock Grid.Row="6" Grid.Column="2" Style="{StaticResource Value}" HorizontalAlignment="Right" Text="{Binding MozaSpeed, StringFormat={}{0:P0}}"/>
+            </Grid>
+        </StackPanel>
     </StackPanel>
 </UserControl>
