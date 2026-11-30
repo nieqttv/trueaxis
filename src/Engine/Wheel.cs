@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.IO.Ports;
 using System.Linq;
@@ -9,6 +10,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
 using Microsoft.Win32;
+using Microsoft.Win32.SafeHandles;
 using TrueAxis.Core;
 
 namespace TrueAxis.Engine;
@@ -506,6 +508,12 @@ public static class Wheel
         lock (MozaLock)
         {
             if (_moza != IntPtr.Zero) return true;
+            // Loading the SDK starts Pit House, which then holds the serial port for good
+            if (Process.GetProcessesByName("MOZA Pit House").Length == 0)
+            {
+                _mozaError = "MOZA Pit House is not running";
+                return false;
+            }
             if (!forceRetry && _mozaError.Length > 0 && (DateTime.UtcNow - _mozaCheckedAt).TotalSeconds < 15) return false;
             _mozaCheckedAt = DateTime.UtcNow;
             string? dir = MozaDirs().FirstOrDefault(d => File.Exists(Path.Combine(d, "MOZA_API_C.dll")) && File.Exists(Path.Combine(d, "MOZA_SDK.dll")));
@@ -560,22 +568,46 @@ public static class Wheel
             .Where(p => p != null && present.Contains(p)).Select(p => p!).Distinct().ToArray();
     }
 
-    static int MozaBase(SerialPort p, byte group, byte id, int value)
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    static extern SafeFileHandle CreateFileW(string name, uint access, uint share, IntPtr security, uint mode, uint flags, IntPtr template);
+    [DllImport("kernel32.dll")] static extern bool SetCommTimeouts(SafeFileHandle h, int[] timeouts);
+    [DllImport("kernel32.dll")] static extern bool PurgeComm(SafeFileHandle h, uint flags);
+
+    // A plain handle instead of SerialPort, whose SerialStream finalizer can crash the app; the base is USB CDC and needs no line settings
+    static FileStream OpenMozaPort(string name)
+    {
+        var h = CreateFileW(@"\\.\" + name, 0xC0000000, 0, IntPtr.Zero, 3, 0, IntPtr.Zero);
+        if (h.IsInvalid) throw new IOException($"{name} is busy or gone", Marshal.GetHRForLastWin32Error());
+        // Reads return what has arrived, waiting at most 300 ms for the first byte
+        SetCommTimeouts(h, new[] { -1, -1, 300, 0, 300 });
+        return new FileStream(h, FileAccess.ReadWrite, 1);
+    }
+
+    static byte[] Take(Stream s, int n)
+    {
+        var b = new byte[n];
+        for (var i = 0; i < n;)
+        {
+            var k = s.Read(b, i, n - i);
+            if (k == 0) throw new TimeoutException("no reply from the wheelbase");
+            i += k;
+        }
+        return b;
+    }
+
+    static int MozaBase(FileStream p, byte group, byte id, int value)
     {
         var f = new byte[] { 0x7E, 3, group, 19, id, (byte)(value >> 8), (byte)value, 0 };
         f[7] = MozaSum(f, 7);
-        p.DiscardInBuffer();
+        PurgeComm(p.SafeFileHandle, 0x8);
         p.Write(f, 0, f.Length);
         var end = DateTime.UtcNow.AddMilliseconds(600);
         // The base also streams log frames, so skip everything but the matching reply
         while (DateTime.UtcNow < end)
         {
-            if (p.ReadByte() != 0x7E) continue;
-            var len = p.ReadByte();
-            var r = new byte[len + 5];
-            r[0] = 0x7E;
-            r[1] = (byte)len;
-            for (var i = 2; i < r.Length; i += p.Read(r, i, r.Length - i)) { }
+            if (Take(p, 1)[0] != 0x7E) continue;
+            var len = Take(p, 1)[0];
+            var r = new byte[] { 0x7E, len }.Concat(Take(p, len + 3)).ToArray();
             if (len == 3 && r[2] == (group | 0x80) && r[3] == 0x31 && r[4] == id && r[7] == MozaSum(r, 7)) return r[5] << 8 | r[6];
         }
         throw new TimeoutException("no reply from the wheelbase");
@@ -588,7 +620,7 @@ public static class Wheel
         return (byte)s;
     }
 
-    static int MozaSet(SerialPort p, byte id, int value)
+    static int MozaSet(FileStream p, byte id, int value)
     {
         // Every write lands in flash, so only write when the base differs
         if (MozaBase(p, BaseRead, id, 0) == value) return value;
@@ -596,17 +628,16 @@ public static class Wheel
         return MozaBase(p, BaseRead, id, 0);
     }
 
-    static bool OnMozaPort(Func<SerialPort, string, bool> work)
+    static bool OnMozaPort(Func<FileStream, string, bool> work)
     {
         foreach (var name in MozaPorts())
         {
             try
             {
-                using var p = new SerialPort(name, 115200) { ReadTimeout = 300, WriteTimeout = 300 };
-                p.Open();
+                using var p = OpenMozaPort(name);
                 return work(p, name);
             }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException or TimeoutException or InvalidOperationException)
+            catch (Exception e) when (e is IOException or TimeoutException)
             {
                 MozaStatus = $"MOZA {name}: {e.Message}";
             }
