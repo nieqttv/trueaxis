@@ -1,4 +1,7 @@
+using System;
 using System.ComponentModel;
+using System.Globalization;
+using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using TrueAxis.Engine;
@@ -25,7 +28,8 @@ public partial class WheelPage : UserControl
 
     void OnChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is nameof(Backend.SteeringRange) or nameof(Backend.MaxSteeringRange) or nameof(Backend.CenterSpring) or "" or null)
+        if (e.PropertyName is nameof(Backend.SteeringRange) or nameof(Backend.MaxSteeringRange) or nameof(Backend.CenterSpring)
+            or nameof(Backend.MozaHas) or nameof(Backend.MozaLightMode) or "" or null)
         {
             if (e.PropertyName is nameof(Backend.MaxSteeringRange) or "" or null) BuildPresets();
             Sync();
@@ -54,14 +58,29 @@ public partial class WheelPage : UserControl
             : deg <= 900 ? "Full range - realistic sim racing feel"
             : deg <= 1080 ? "Extended range - requires matching wheel hardware support"
             : "Direct drive range - requires vendor hardware support";
+        SpringPanel.Visibility = _b.HardwareCapable ? Visibility.Visible : Visibility.Collapsed;
         SpringHint.Visibility = _b.CenterSpring > 0 ? Visibility.Visible : Visibility.Collapsed;
-        MozaPanel.Visibility = _b.IsMoza ? Visibility.Visible : Visibility.Collapsed;
+        foreach (var panel in new[] { ForcePanel, LightsPanel })
+        {
+            var rows = panel.Children.OfType<DockPanel>().ToList();
+            foreach (var row in rows) row.Visibility = _b.MozaHas(int.Parse((string)row.Tag)) ? Visibility.Visible : Visibility.Collapsed;
+            panel.Visibility = rows.Any(r => r.Visibility == Visibility.Visible) ? Visibility.Visible : Visibility.Collapsed;
+        }
+        foreach (RadioButton mode in LightModes.Children) mode.IsChecked = Math.Abs(TagValue(mode) - _b.MozaLightMode) < 0.01;
     }
+
+    static double TagValue(FrameworkElement e) => double.Parse((string)e.Tag, CultureInfo.InvariantCulture);
 
     void Effect_Changed(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
-        if (IsLoaded) _b?.SetMozaEffect(int.Parse((string)((Slider)sender).Tag), e.NewValue);
+        if (IsLoaded) _b?.SetMozaEffect((int)TagValue((Slider)sender), e.NewValue);
     }
+
+    void HandsOff_Click(object sender, RoutedEventArgs e) => _b?.SetMozaEffect(6, HandsOff.IsChecked == true ? 1 : 0);
+
+    void LightMode_Click(object sender, RoutedEventArgs e) => _b?.SetMozaEffect(7, TagValue((RadioButton)sender));
+
+    void TestLights_Click(object sender, RoutedEventArgs e) => _b?.TestLights();
 
     void Range_Changed(object sender, RoutedPropertyChangedEventArgs<double> e)
     {

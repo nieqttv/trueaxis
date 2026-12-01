@@ -15,14 +15,14 @@ sealed class HardwareRequest
     public string Hint = "";
     public int Degrees;
     public double Spring;
-    public double?[] Effects = new double?[4];
+    public double?[] Effects = new double?[Wheel.MozaEffectCount];
     public bool Pulse;
     public bool ShowStatus;
     // results
     public bool RangeOk;
     public bool SpringOk;
     public int? Applied;
-    public double[]? EffectsHeld;
+    public double?[]? EffectsHeld;
 }
 
 /// <summary>Runs slow driver calls off the UI thread, keeping at most one newer request queued, as 4.x did.</summary>
@@ -190,12 +190,21 @@ public sealed partial class Backend
     {
         // Sliders never moved show what the base already holds, so nothing set in Pit House gets overwritten
         if (r.EffectsHeld is { } held)
+        {
             for (var i = 0; i < held.Length; i++)
-                if (_mozaEffects[i] == null)
+                if (_mozaEffects[i] == null && held[i] != null)
                 {
                     _mozaEffects[i] = held[i];
                     Notify(EffectNames[i]);
                 }
+            // Rows show only for settings this wheel answers
+            var has = held.Select(v => v != null).ToArray();
+            if (!has.SequenceEqual(_mozaHas))
+            {
+                _mozaHas = has;
+                Notify(nameof(MozaHas));
+            }
+        }
         // A result for an older device or setting must not overwrite the current one
         if (r.Id != _hardwareRequest || r.Hint != LogitechHint()) return;
         _lastHardwareRange = r.RangeOk ? r.Applied : null;
@@ -214,14 +223,29 @@ public sealed partial class Backend
         SaveSettings();
     }
 
-    static readonly string[] EffectNames = { nameof(MozaDamper), nameof(MozaFriction), nameof(MozaInertia), nameof(MozaSpeed) };
-    readonly double?[] _mozaEffects = new double?[4];
+    static readonly string[] EffectNames =
+    {
+        nameof(MozaDamper), nameof(MozaFriction), nameof(MozaInertia), nameof(MozaSpeed), nameof(MozaStrength), nameof(MozaTorque),
+        nameof(MozaHandsOff), nameof(MozaLightMode), nameof(MozaBrightness),
+    };
+    readonly double?[] _mozaEffects = new double?[Wheel.MozaEffectCount];
+    bool[] _mozaHas = new bool[Wheel.MozaEffectCount];
 
     public bool IsMoza => HardwareVendor() == "moza";
+    public bool MozaHas(int index) => IsMoza && _mozaHas[index];
     public double MozaDamper => _mozaEffects[0] ?? 0;
     public double MozaFriction => _mozaEffects[1] ?? 0;
     public double MozaInertia => _mozaEffects[2] ?? 0;
     public double MozaSpeed => _mozaEffects[3] ?? 0;
+    public double MozaStrength => _mozaEffects[4] ?? 0;
+    public double MozaTorque => _mozaEffects[5] ?? 0;
+    public bool MozaHandsOff => _mozaEffects[6] >= 0.5;
+    public double MozaLightMode => _mozaEffects[7] ?? 0;
+    public double MozaBrightness => _mozaEffects[8] ?? 0;
+    public void TestLights() => ThreadPool.QueueUserWorkItem(_ =>
+    {
+        if (!Wheel.TestMozaLights()) Status("Wheel lights did not answer", Tone.Warning);
+    });
 
     public void SetMozaEffect(int index, double value)
     {

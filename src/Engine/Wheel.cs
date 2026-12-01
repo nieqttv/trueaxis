@@ -509,7 +509,7 @@ public static class Wheel
         {
             if (_moza != IntPtr.Zero) return true;
             // Loading the SDK starts Pit House, which then holds the serial port for good
-            if (Process.GetProcessesByName("MOZA Pit House").Length == 0)
+            if (!PitHouseRunning())
             {
                 _mozaError = "MOZA Pit House is not running";
                 return false;
@@ -549,8 +549,8 @@ public static class Wheel
 
     public static bool MozaReady() => MozaPorts().Length > 0 || LoadMoza(false);
 
-    // Pit House serial protocol as documented by boxflat: 7E len group device id payload checksum, wheelbase is device 19
-    const byte BaseRead = 40, BaseWrite = 41, BaseLimit = 1, BaseSpring = 9, BaseMaxAngle = 23;
+    // Pit House serial protocol as documented by boxflat: 7E len group device id payload checksum; the base (device 19) also answers for the rim
+    const byte BaseRead = 40, BaseWrite = 41, BaseLimit = 1, BaseSpring = 9, BaseMaxAngle = 23, RimRead = 64, RimWrite = 63, RimLive = 65;
 
     static string[] MozaPorts()
     {
@@ -595,12 +595,18 @@ public static class Wheel
         return b;
     }
 
-    static int MozaBase(FileStream p, byte group, byte id, int value)
+    static void MozaSend(FileStream p, byte group, byte[] id, byte[] payload)
     {
-        var f = new byte[] { 0x7E, 3, group, 19, id, (byte)(value >> 8), (byte)value, 0 };
-        f[7] = MozaSum(f, 7);
+        var f = new byte[] { 0x7E, (byte)(id.Length + payload.Length), group, 19 }.Concat(id).Concat(payload).Append((byte)0).ToArray();
+        f[f.Length - 1] = MozaSum(f, f.Length - 1);
         PurgeComm(p.SafeFileHandle, 0x8);
         p.Write(f, 0, f.Length);
+    }
+
+    /// <summary>The reply's value bytes, empty when the base does not know the setting.</summary>
+    static byte[] MozaCmd(FileStream p, byte group, byte[] id, byte[] payload)
+    {
+        MozaSend(p, group, id, payload);
         var end = DateTime.UtcNow.AddMilliseconds(600);
         // The base also streams log frames, so skip everything but the matching reply
         while (DateTime.UtcNow < end)
@@ -608,7 +614,9 @@ public static class Wheel
             if (Take(p, 1)[0] != 0x7E) continue;
             var len = Take(p, 1)[0];
             var r = new byte[] { 0x7E, len }.Concat(Take(p, len + 3)).ToArray();
-            if (len == 3 && r[2] == (group | 0x80) && r[3] == 0x31 && r[4] == id && r[7] == MozaSum(r, 7)) return r[5] << 8 | r[6];
+            if (r[2] != (group | 0x80) || r[3] != 0x31 || r[r.Length - 1] != MozaSum(r, r.Length - 1)) continue;
+            if (len < id.Length) return new byte[0];
+            if (r.Skip(4).Take(id.Length).SequenceEqual(id)) return r.Skip(4 + id.Length).Take(len - id.Length).ToArray();
         }
         throw new TimeoutException("no reply from the wheelbase");
     }
@@ -620,28 +628,46 @@ public static class Wheel
         return (byte)s;
     }
 
-    static int MozaSet(FileStream p, byte id, int value)
+    static byte[] Bytes(int value, int size) => Enumerable.Range(0, size).Select(i => (byte)(value >> 8 * (size - 1 - i))).ToArray();
+
+    static int? MozaRead(FileStream p, byte group, byte[] id, int size)
     {
-        // Every write lands in flash, so only write when the base differs
-        if (MozaBase(p, BaseRead, id, 0) == value) return value;
-        MozaBase(p, BaseWrite, id, value);
-        return MozaBase(p, BaseRead, id, 0);
+        var r = MozaCmd(p, group, id, new byte[size]);
+        return r.Length == 0 ? null : r.Aggregate(0, (a, b) => a << 8 | b);
     }
+
+    static int? MozaSet(FileStream p, byte group, byte[] id, int size, int value)
+    {
+        // Every write lands in flash, so only write when the device differs
+        var held = MozaRead(p, group, id, size);
+        if (held == null || held == value) return held;
+        MozaCmd(p, group == BaseRead ? BaseWrite : RimWrite, id, Bytes(value, size));
+        return MozaRead(p, group, id, size);
+    }
+
+    static int? MozaSet(FileStream p, byte id, int value) => MozaSet(p, BaseRead, new[] { id }, 2, value);
+
+    static readonly object PortLock = new();
+
+    static bool PitHouseRunning() => Process.GetProcessesByName("MOZA Pit House").Length > 0;
 
     static bool OnMozaPort(Func<FileStream, string, bool> work)
     {
-        foreach (var name in MozaPorts())
-        {
-            try
+        // Pit House owns the port while it runs; even a short open could break its connection
+        if (PitHouseRunning()) return false;
+        lock (PortLock)
+            foreach (var name in MozaPorts())
             {
-                using var p = OpenMozaPort(name);
-                return work(p, name);
+                try
+                {
+                    using var p = OpenMozaPort(name);
+                    return work(p, name);
+                }
+                catch (Exception e) when (e is IOException or TimeoutException)
+                {
+                    MozaStatus = $"MOZA {name}: {e.Message}";
+                }
             }
-            catch (Exception e) when (e is IOException or TimeoutException)
-            {
-                MozaStatus = $"MOZA {name}: {e.Message}";
-            }
-        }
         return false;
     }
 
@@ -655,24 +681,63 @@ public static class Wheel
         return limit == half * 2;
     });
 
-    // Damper, friction, natural inertia (100 to 500%) and max wheel speed (0 to 200%) as raw base ranges
-    static readonly (byte Id, int Min, int Max)[] MozaEffects = { (7, 0, 1000), (8, 0, 1000), (4, 1000, 5000), (10, 0, 2000) };
+    static readonly byte[] RimLightMode = { 4 };
 
-    /// <summary>Sets each effect to its 0 to 1 value, or only reads it where the value is null. Returns what the base holds.</summary>
-    public static double[]? SetMozaEffects(double?[] values)
+    // Read group, id and raw range per setting, in the order of Backend.EffectNames
+    static readonly (byte Group, byte[] Id, int Min, int Max)[] MozaEffects =
     {
-        double[]? held = null;
+        (BaseRead, new byte[] { 7 }, 0, 1000), (BaseRead, new byte[] { 8 }, 0, 1000),
+        (BaseRead, new byte[] { 4 }, 1000, 5000), (BaseRead, new byte[] { 10 }, 0, 2000),
+        (BaseRead, new byte[] { 2 }, 0, 1000), (BaseRead, new byte[] { 18 }, 0, 100), (BaseRead, new byte[] { 13 }, 0, 1),
+        // Light mode 1 RPM, 2 off, 3 always on; brightness 0 to 15
+        (RimRead, RimLightMode, 1, 3), (RimRead, new byte[] { 20, 0 }, 0, 15),
+    };
+
+    public static int MozaEffectCount => MozaEffects.Length;
+
+    /// <summary>Sets each effect to its 0 to 1 value, or only reads it where the value is null. Returns what the wheel holds, null where it lacks the setting.</summary>
+    public static double?[]? SetMozaEffects(double?[] values)
+    {
+        double?[]? held = null;
         OnMozaPort((p, _) =>
         {
             held = MozaEffects.Select((e, i) =>
             {
-                var raw = values[i] is { } v ? MozaSet(p, e.Id, (int)Math.Round(e.Min + v * (e.Max - e.Min))) : MozaBase(p, BaseRead, e.Id, 0);
-                return Math.Max(0, Math.Min(1, (raw - e.Min) / (double)(e.Max - e.Min)));
+                var size = e.Group == BaseRead ? 2 : 1;
+                int? raw;
+                try { raw = values[i] is { } v ? MozaSet(p, e.Group, e.Id, size, (int)Math.Round(e.Min + v * (e.Max - e.Min))) : MozaRead(p, e.Group, e.Id, size); }
+                catch (TimeoutException) { raw = null; }
+                return raw is { } r ? Math.Max(0, Math.Min(1, (r - e.Min) / (double)(e.Max - e.Min))) : (double?)null;
             }).ToArray();
             return true;
         });
         return held;
     }
+
+    static readonly byte[] LiveLeds = { 0xFD, 0xDE };
+
+    /// <summary>Lights the rim live, bits 0 to 9 are the shift lights and bit 15 blinks them. Nothing is stored; the rim must be in RPM light mode.</summary>
+    public static bool SetMozaLeds(int mask) => OnMozaPort((p, _) =>
+    {
+        MozaSend(p, RimLive, LiveLeds, Bytes(mask, 4));
+        return true;
+    });
+
+    /// <summary>Fills the shift lights one by one so they can be checked, then restores the light mode.</summary>
+    public static bool TestMozaLights() => OnMozaPort((p, _) =>
+    {
+        if (MozaRead(p, RimRead, RimLightMode, 1) is not { } mode) return false;
+        MozaSet(p, RimRead, RimLightMode, 1, 1);
+        for (var i = 1; i <= 10; i++)
+        {
+            MozaSend(p, RimLive, LiveLeds, Bytes((1 << i) - 1, 4));
+            Thread.Sleep(90);
+        }
+        Thread.Sleep(1200);
+        MozaSend(p, RimLive, LiveLeds, new byte[4]);
+        MozaSet(p, RimRead, RimLightMode, 1, mode);
+        return true;
+    });
 
     /// <summary>The base's own wheel spring, 0 to 1. Needs the serial port, so not while Pit House runs.</summary>
     public static bool SetMozaSpring(double strength) => OnMozaPort((p, _) =>
