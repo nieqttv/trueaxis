@@ -112,6 +112,11 @@
                 <TextBlock DockPanel.Dock="Right" Width="70" TextAlignment="Right" Style="{StaticResource Value}" Text="{Binding MozaBrightness, StringFormat={}{0:P0}}"/>
                 <Slider Tag="8" Style="{StaticResource Effect}" TickFrequency="0.0666666666666667" Value="{Binding MozaBrightness, Mode=OneWay}" ValueChanged="Effect_Changed"/>
             </DockPanel>
+            <DockPanel Tag="7" Style="{StaticResource EffectRow}">
+                <TextBlock Text="Game lights" Style="{StaticResource RowLabel}"/>
+                <CheckBox DockPanel.Dock="Right" HorizontalAlignment="Right" Style="{StaticResource Switch}"
+                          IsChecked="{Binding GameLights}" ToolTip="Follow Trackmania with shift lights set to RPM"/>
+            </DockPanel>
         </StackPanel>
     </StackPanel>
 </UserControl>

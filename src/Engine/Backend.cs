@@ -89,6 +89,7 @@ public sealed partial class Backend : INotifyPropertyChanged
         _sessionTimer = new DispatcherTimer(DispatcherPriority.Background, _ui) { Interval = TimeSpan.FromSeconds(1) };
         _sessionTimer.Tick += (_, _) => UpdateSessionTime();
         _hardware = new HardwareWorker(r => _ui.BeginInvoke(new Action(() => HardwareFinished(r))));
+        _ui.ShutdownStarted += (_, _) => _trackmaniaLights.Stop();
     }
 
     DispatcherTimer Timer(int ms, Action action)

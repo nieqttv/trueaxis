@@ -648,26 +648,54 @@ public static class Wheel
     static int? MozaSet(FileStream p, byte id, int value) => MozaSet(p, BaseRead, new[] { id }, 2, value);
 
     static readonly object PortLock = new();
+    static FileStream? _mozaPort;
+    static string _mozaPortName = "";
+    static int _mozaLedMask = -1;
+    static DateTime _mozaLedCheckAt;
 
-    static bool PitHouseRunning() => Process.GetProcessesByName("MOZA Pit House").Length > 0;
-
-    static bool OnMozaPort(Func<FileStream, string, bool> work)
+    static bool PitHouseRunning()
     {
-        // Pit House owns the port while it runs; even a short open could break its connection
-        if (PitHouseRunning()) return false;
+        var processes = Process.GetProcessesByName("MOZA Pit House");
+        foreach (var process in processes) process.Dispose();
+        return processes.Length > 0;
+    }
+
+    static void CloseMozaPort()
+    {
+        _mozaPort?.Dispose();
+        _mozaPort = null;
+        _mozaLedMask = -1;
+    }
+
+    static bool OnMozaPort(Func<FileStream, string, bool> work, bool keepOpen = false)
+    {
         lock (PortLock)
-            foreach (var name in MozaPorts())
+        {
+            if (PitHouseRunning())
+            {
+                CloseMozaPort();
+                return false;
+            }
+            var shared = _mozaPort != null;
+            foreach (var name in shared ? new[] { _mozaPortName } : MozaPorts())
             {
                 try
                 {
-                    using var p = OpenMozaPort(name);
-                    return work(p, name);
+                    _mozaPort ??= OpenMozaPort(name);
+                    _mozaPortName = name;
+                    return work(_mozaPort, name);
                 }
                 catch (Exception e) when (e is IOException or TimeoutException)
                 {
                     MozaStatus = $"MOZA {name}: {e.Message}";
+                    CloseMozaPort();
+                }
+                finally
+                {
+                    if (!shared && !keepOpen) CloseMozaPort();
                 }
             }
+        }
         return false;
     }
 
@@ -716,17 +744,60 @@ public static class Wheel
 
     static readonly byte[] LiveLeds = { 0xFD, 0xDE };
 
-    /// <summary>Lights the rim live, bits 0 to 9 are the shift lights and bit 15 blinks them. Nothing is stored; the rim must be in RPM light mode.</summary>
-    public static bool SetMozaLeds(int mask) => OnMozaPort((p, _) =>
+    public static void SetMozaLeds(int mask)
     {
-        MozaSend(p, RimLive, LiveLeds, Bytes(mask, 4));
-        return true;
-    });
+        if (!Monitor.TryEnter(PortLock)) return;
+        try
+        {
+            var now = DateTime.UtcNow;
+            if (_mozaLedMask == mask)
+            {
+                if (now < _mozaLedCheckAt) return;
+                _mozaLedCheckAt = now.AddMilliseconds(250);
+                if (PitHouseRunning() || !SerialPort.GetPortNames().Contains(_mozaPortName)) CloseMozaPort();
+                return;
+            }
+            if (_mozaPort == null && now < _mozaLedCheckAt) return;
+            var sent = OnMozaPort((p, _) =>
+            {
+                MozaSend(p, RimLive, LiveLeds, Bytes(mask, 4));
+                return true;
+            }, keepOpen: true);
+            _mozaLedCheckAt = now.AddMilliseconds(sent ? 250 : 1000);
+            if (sent) _mozaLedMask = mask;
+        }
+        finally
+        {
+            Monitor.Exit(PortLock);
+        }
+    }
+
+    public static void StopMozaLeds()
+    {
+        lock (PortLock)
+        {
+            try
+            {
+                if (_mozaPort != null && _mozaLedMask != 0)
+                    OnMozaPort((p, _) =>
+                    {
+                        MozaSend(p, RimLive, LiveLeds, new byte[4]);
+                        return true;
+                    });
+            }
+            finally
+            {
+                CloseMozaPort();
+                _mozaLedCheckAt = default;
+            }
+        }
+    }
 
     /// <summary>Fills the shift lights one by one so they can be checked, then restores the light mode.</summary>
     public static bool TestMozaLights() => OnMozaPort((p, _) =>
     {
         if (MozaRead(p, RimRead, RimLightMode, 1) is not { } mode) return false;
+        _mozaLedMask = -1;
         MozaSet(p, RimRead, RimLightMode, 1, 1);
         for (var i = 1; i <= 10; i++)
         {

@@ -91,6 +91,7 @@ public sealed partial class Backend
         }
         _steeringRange = s.Int("steering_range", 900);
         _centerSpring = s.Num("center_spring");
+        _gameLights = s.Bool("game_lights");
         if (s.Arr("moza_effects") is { } effects)
             for (var i = 0; i < Math.Min(effects.Count, _mozaEffects.Length); i++)
                 _mozaEffects[i] = effects[i] == null ? null : Json.ToDouble(effects[i]);
@@ -127,6 +128,8 @@ public sealed partial class Backend
             // Settings from before slots: slot 0 takes the single-device settings
             SyncSlotFromUi(0);
         }
+        Notify(nameof(GameLights));
+        SyncTrackmaniaLights();
         Publish();
     }
 
@@ -169,6 +172,7 @@ public sealed partial class Backend
             s["steering_range"] = (long)_steeringRange;
             s["center_spring"] = _centerSpring;
             s["moza_effects"] = _mozaEffects.Select(v => v is { } d ? (object?)d : null).ToList();
+            s["game_lights"] = _gameLights;
             s["center_spring_width"] = _centerSpringWidth;
             s["center_spring_ramp"] = false;
             s["center_spring_ramp_width"] = _rampWidth;

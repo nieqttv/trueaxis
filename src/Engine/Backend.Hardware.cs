@@ -165,6 +165,7 @@ public sealed partial class Backend
     void Reassert(bool pulse = false, bool showStatus = false)
     {
         if (ReadOnly) return;
+        SyncTrackmaniaLights();
         var vendor = HardwareVendor();
         if (vendor is not ("logitech" or "moza"))
         {
@@ -205,6 +206,7 @@ public sealed partial class Backend
                 Notify(nameof(MozaHas));
             }
         }
+        SyncTrackmaniaLights();
         // A result for an older device or setting must not overwrite the current one
         if (r.Id != _hardwareRequest || r.Hint != LogitechHint()) return;
         _lastHardwareRange = r.RangeOk ? r.Applied : null;
@@ -230,6 +232,24 @@ public sealed partial class Backend
     };
     readonly double?[] _mozaEffects = new double?[Wheel.MozaEffectCount];
     bool[] _mozaHas = new bool[Wheel.MozaEffectCount];
+    readonly TrackmaniaLights _trackmaniaLights = new();
+    bool _gameLights;
+
+    public bool GameLights
+    {
+        get => _gameLights;
+        set
+        {
+            if (_gameLights == value) return;
+            _gameLights = value;
+            Notify(nameof(GameLights));
+            SyncTrackmaniaLights();
+            SaveSettings();
+        }
+    }
+
+    void SyncTrackmaniaLights() =>
+        _trackmaniaLights.Enabled = !ReadOnly && _gameLights && MozaLightMode == 0 && MozaHas(7);
 
     public bool IsMoza => HardwareVendor() == "moza";
     public bool MozaHas(int index) => IsMoza && _mozaHas[index];
@@ -253,6 +273,7 @@ public sealed partial class Backend
         if (_mozaEffects[index] is { } old && Math.Abs(v - old) < 1e-9) return;
         _mozaEffects[index] = v;
         Notify(EffectNames[index]);
+        if (index == 7) SyncTrackmaniaLights();
         Restart(_hardwareApplyTimer);
         SaveSettings();
     }
