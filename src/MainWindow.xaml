@@ -30,7 +30,7 @@
                     <Path Style="{StaticResource Ico}" Data="{StaticResource I.Wheel}" StrokeThickness="1.5" TextElement.Foreground="{DynamicResource Text}">
                         <Path.LayoutTransform><ScaleTransform ScaleX="1.25" ScaleY="1.25"/></Path.LayoutTransform>
                     </Path>
-                    <TextBlock Text="TrueAxis" FontSize="18" FontWeight="SemiBold" Margin="10,0,0,1" VerticalAlignment="Center"/>
+                    <TextBlock Text="{Binding Title, RelativeSource={RelativeSource AncestorType=Window}}" FontSize="18" FontWeight="SemiBold" Margin="10,0,0,1" VerticalAlignment="Center"/>
                     <TextBlock x:Name="VersionText" Style="{StaticResource T.Muted}" Margin="8,4,0,0" VerticalAlignment="Center"/>
                 </StackPanel>
 

@@ -58,10 +58,12 @@ public static class Shot
             "PedalSheet" => new PedalSheet(),
             "CalibrationSheet" => new CalibrationSheet(),
             "VigemSheet" => new VigemSheet(),
+#if !COMP
             "MacrosSheet" => new MacrosSheet(),
             "LimitSheet" => new LimitSheet(),
             "NeutralSheet" => new NeutralSheet(),
             "CustomMacroSheet" => new CustomMacroSheet(),
+#endif
             "HardwareSheet" => new HardwareSheet(),
             "CurveSheet" => new CurveSheet(),
             _ => null,

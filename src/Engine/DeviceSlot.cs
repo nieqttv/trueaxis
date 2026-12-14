@@ -28,10 +28,12 @@ public sealed class DeviceSlot
     public double CenterSpring;
     public double CenterSpringWidth = 0.05;
     public double CenterSpringRampWidth = 5.0;
+#if !COMP
     public int NeutralSteeringButton = -1;
     public int SteeringActionButton = -1;
     public int SteeringActionMaxPercent;
     public string SteeringActionMode = "hold";
+#endif
     public bool CombinedMode;
     public string CombinedPedalDeviceName = "";
 
@@ -71,17 +73,21 @@ public sealed class DeviceSlot
         ["center_spring_width"] = CenterSpringWidth,
         ["center_spring_ramp"] = false,
         ["center_spring_ramp_width"] = CenterSpringRampWidth,
+#if !COMP
         ["neutral_steering_button"] = (long)NeutralSteeringButton,
         ["steering_action_button"] = (long)SteeringActionButton,
         ["steering_action_max_percent"] = (long)SteeringActionMaxPercent,
         ["steering_action_mode"] = SteeringActionMode,
+#endif
         ["combined_mode"] = CombinedMode,
         ["combined_pedal_device_name"] = CombinedPedalDeviceName,
     };
 
     public static DeviceSlot FromJson(int id, JObj d)
     {
+#if !COMP
         var mode = d.Str("steering_action_mode", "hold").ToLowerInvariant();
+#endif
         return new DeviceSlot(id)
         {
             DeviceName = d.Str("device_name"),
@@ -108,10 +114,12 @@ public sealed class DeviceSlot
             CenterSpring = d.Num("center_spring"),
             CenterSpringWidth = d.Num("center_spring_width", 0.05),
             CenterSpringRampWidth = d.Num("center_spring_ramp_width", 5.0),
+#if !COMP
             NeutralSteeringButton = Backend.ButtonSetting(d["neutral_steering_button"]),
             SteeringActionButton = Backend.ButtonSetting(d["steering_action_button"]),
             SteeringActionMaxPercent = Math.Max(0, Math.Min(100, d.Int("steering_action_max_percent"))),
             SteeringActionMode = mode is "hold" or "toggle" ? mode : "hold",
+#endif
             CombinedMode = d.Bool("combined_mode"),
             CombinedPedalDeviceName = d.Str("combined_pedal_device_name"),
         };

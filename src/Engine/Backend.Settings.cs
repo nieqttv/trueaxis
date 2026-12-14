@@ -97,11 +97,13 @@ public sealed partial class Backend
                 _mozaEffects[i] = effects[i] == null ? null : Json.ToDouble(effects[i]);
         _centerSpringWidth = s.Num("center_spring_width", 0.05);
         _rampWidth = s.Num("center_spring_ramp_width", 5.0);
+#if !COMP
         _neutralButton = ButtonSetting(s["neutral_steering_button"]);
         _actionButton = ButtonSetting(s["steering_action_button"]);
         _actionMax = Math.Max(0, Math.Min(100, s.Int("steering_action_max_percent")));
         var mode = s.Str("steering_action_mode", "hold").ToLowerInvariant();
         _actionMode = mode is "hold" or "toggle" ? mode : "hold";
+#endif
         if (s.Has("current_profile"))
         {
             _currentProfile = Profiles.Exists(s.Str("current_profile")) ? s.Str("current_profile") : Profiles.Default;
@@ -117,11 +119,13 @@ public sealed partial class Backend
             if (_slots.Count == 0) _slots.Add(new DeviceSlot(0));
             _activeSlot = s.Int("active_slot_index");
             if (_activeSlot < 0 || _activeSlot >= _slots.Count) _activeSlot = 0;
+#if !COMP
             var a = _slots[_activeSlot];
             _neutralButton = a.NeutralSteeringButton;
             _actionButton = a.SteeringActionButton;
             _actionMax = a.SteeringActionMaxPercent;
             _actionMode = a.SteeringActionMode;
+#endif
         }
         else
         {
@@ -176,10 +180,19 @@ public sealed partial class Backend
             s["center_spring_width"] = _centerSpringWidth;
             s["center_spring_ramp"] = false;
             s["center_spring_ramp_width"] = _rampWidth;
+#if COMP
+            s.Remove("neutral_steering_button");
+            s.Remove("steering_action_button");
+            s.Remove("steering_action_max_percent");
+            s.Remove("steering_action_mode");
+            s.Remove("macros");
+            s.Remove("macro_triggers");
+#else
             s["neutral_steering_button"] = (long)_neutralButton;
             s["steering_action_button"] = (long)_actionButton;
             s["steering_action_max_percent"] = (long)_actionMax;
             s["steering_action_mode"] = _actionMode;
+#endif
             s["current_profile"] = _currentProfile;
             s["current_device_index"] = (long)_currentDeviceIndex;
             s["user_profile_overrides"] = MapToJson(_userProfileOverrides);
@@ -207,7 +220,9 @@ public sealed partial class Backend
     {
         SaveSettings(force: true);
         SaveButtonMapping(force: true);
+#if !COMP
         SaveMacros();
+#endif
     }
 
     void SyncSlotFromUi(int index)
@@ -230,10 +245,12 @@ public sealed partial class Backend
         s.CenterSpring = _centerSpring;
         s.CenterSpringWidth = _centerSpringWidth;
         s.CenterSpringRampWidth = _rampWidth;
+#if !COMP
         s.NeutralSteeringButton = _neutralButton;
         s.SteeringActionButton = _actionButton;
         s.SteeringActionMaxPercent = _actionMax;
         s.SteeringActionMode = _actionMode;
+#endif
         s.DeviceIndex = _currentDeviceIndex;
     }
 
@@ -257,11 +274,13 @@ public sealed partial class Backend
         _centerSpring = s.CenterSpring;
         _centerSpringWidth = s.CenterSpringWidth;
         _rampWidth = s.CenterSpringRampWidth;
+#if !COMP
         _neutralButton = s.NeutralSteeringButton;
         _actionButton = s.SteeringActionButton;
         _actionMax = s.SteeringActionMaxPercent;
         _actionMode = s.SteeringActionMode;
         _toggle.Reset();
+#endif
         if (s.DeviceIndex >= 0 && s.DeviceIndex < _devices.Count) _currentDeviceIndex = s.DeviceIndex;
         Publish();
         ButtonMappingsChanged?.Invoke();
@@ -273,7 +292,7 @@ public sealed partial class Backend
 
     // ---- export / import (same file format as 4.x) ----
 
-    public static string DefaultExportName => $"TrueAxis_Settings_{DateTime.Now:yyyyMMdd_HHmmss}.json";
+    public static string DefaultExportName => $"{Paths.AppName}_Settings_{DateTime.Now:yyyyMMdd_HHmmss}.json";
 
     public void ExportSettings(string path)
     {

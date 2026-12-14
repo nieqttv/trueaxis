@@ -52,8 +52,10 @@ public sealed partial class Backend
             if (kv.Value == Profiles.PauseMouse) pause.Add(i);
             else if (kv.Value == Profiles.CenterMouse) center.Add(i);
         }
+#if !COMP
         foreach (var i in new[] { _neutralButton, _actionButton })
             if (i >= 0 && i < bound.Length) bound[i] = true;
+#endif
         foreach (var t in InversionToggles)
             if (t.Button < bound.Length) bound[t.Button] = true;
         m.ButtonConfig = _config;

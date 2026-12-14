@@ -15,9 +15,14 @@ namespace TrueAxis.Engine;
 
 public sealed partial class Backend
 {
+#if COMP
+    public const string Channel = "comp";
+#else
     public const string Channel = "competitive";
+#endif
     public const string Platform = "windows-x64";
     static readonly string[] SiteBases = { "https://trueaxis.nl", "https://trueaccess.nl" };
+#if !COMP
     static readonly HashSet<string> TrustedHosts = new(StringComparer.OrdinalIgnoreCase) { "trueaxis.nl", "www.trueaxis.nl", "trueaccess.nl", "www.trueaccess.nl" };
     /// <summary>
     /// TRUEAXIS_UPDATE_URL points the update check at a local test server (loopback only, http allowed there),
@@ -27,23 +32,28 @@ public sealed partial class Backend
         Uri.TryCreate(Environment.GetEnvironmentVariable("TRUEAXIS_UPDATE_URL") ?? "", UriKind.Absolute, out var t) && t.IsLoopback ? t : null;
     static string VersionUrl => TestUpdateUrl?.AbsoluteUri ?? "https://trueaxis.nl/version.json";
     const string DownloadPage = "https://trueaxis.nl/versions-competitive.html";
+#endif
     const string VigemUrl = "https://github.com/nefarius/ViGEmBus/releases/download/v1.22.0/ViGEmBus_1.22.0_x64_x86_arm64.exe";
     static string UserAgent => $"TrueAxis/{CurrentVersion} ({Channel})";
 
     string _installId = "";
+#if !COMP
     JObj? _manifest;
     int _checking;
     bool _updateAvailable;
     string _latestVersion = "";
     double _updateProgress;
     bool _updateBusy;
+#endif
     string _vigemStatus = "";
 
+#if !COMP
     public bool UpdateAvailable => _updateAvailable;
     public string LatestVersion => _latestVersion;
     /// <summary>0..1 while an update downloads; drives the footer progress line.</summary>
     public double UpdateProgress => _updateProgress;
     public bool UpdateBusy => _updateBusy;
+#endif
     public string VigemStatus => _vigemStatus;
 
     static Backend()
@@ -51,6 +61,7 @@ public sealed partial class Backend
         ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
     }
 
+#if !COMP
     // ---- versions ----
 
     static (int[] Numbers, int Weight, int Suffix) VersionKey(string? version)
@@ -88,6 +99,7 @@ public sealed partial class Backend
         return r.ReadToEnd();
     }
 
+#endif
     static (bool Ok, string Error) Post(IEnumerable<string> urls, JObj payload, int timeoutMs)
     {
         var body = Encoding.UTF8.GetBytes(Json.Write(payload, indent: false));
@@ -120,6 +132,7 @@ public sealed partial class Backend
         return (false, last);
     }
 
+#if !COMP
     // ---- update check ----
 
     static JObj NormalizeManifest(object? data)
@@ -342,6 +355,7 @@ public sealed partial class Backend
 
     /// <summary>Raised when the app should close (update handover).</summary>
     public event Action? ExitRequested;
+#endif
 
     static void Download(string url, string path, long expected, Action<double> progress)
     {
@@ -371,6 +385,7 @@ public sealed partial class Backend
         progress(1);
     }
 
+#if !COMP
     static string Sha256(string path)
     {
         using var sha = SHA256.Create();
@@ -387,6 +402,7 @@ public sealed partial class Backend
         catch { }
     }
 
+#endif
     // ---- ViGEm ----
 
     void UpdateVigemStatus()

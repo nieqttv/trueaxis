@@ -9,10 +9,16 @@ namespace TrueAxis.Core;
 /// <summary>Where TrueAxis keeps its files. The data folder and file names are the ones 4.x used, so settings carry over.</summary>
 public static class Paths
 {
-    public static string Data { get; } = Path.Combine(
-        Environment.GetEnvironmentVariable("APPDATA") ?? Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "TrueAxis");
+#if COMP
+    public const string AppName = "TrueAxis Comp";
+#else
+    public const string AppName = "TrueAxis";
+#endif
 
-    public static string Local { get; } = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "TrueAxis");
+    public static string Data { get; } = Path.Combine(
+        Environment.GetEnvironmentVariable("APPDATA") ?? Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), AppName);
+
+    public static string Local { get; } = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), AppName);
 
     public static string Settings => Path.Combine(Data, "trueaxis_settings.json");
     public static string Buttons => Path.Combine(Data, "trueaxis_buttons.json");
@@ -31,12 +37,14 @@ public static class Paths
     public static void MigrateLegacy()
     {
         try { Directory.CreateDirectory(Data); } catch { }
+#if !COMP
         Migrate(Settings, Path.Combine(SelfDir, "trueaxis_settings.json"));
         Migrate(Buttons, Path.Combine(SelfDir, "trueaxis_buttons.json"));
         Migrate(Macros,
             Path.Combine(SelfDir, "trueaxis_macros.json"),
             Path.Combine(Documents, "trueaxis_macros.json"),
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "trueaxis_macros.json"));
+#endif
     }
 
     static void Migrate(string target, params string[] legacy)

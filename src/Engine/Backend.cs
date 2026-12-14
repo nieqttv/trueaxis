@@ -19,8 +19,10 @@ public sealed partial class Backend : INotifyPropertyChanged
     public static string CurrentVersion => typeof(Backend).Assembly.GetName().Version is { } v ? $"{v.Major}.{v.Minor}.{v.Build}" : "5.0.0";
 
     public event PropertyChangedEventHandler? PropertyChanged;
+#if !COMP
     /// <summary>The macro list or its triggers changed.</summary>
     public event Action? MacrosChanged;
+#endif
     /// <summary>Button mappings were replaced (device switch, import, auto-configure).</summary>
     public event Action? ButtonMappingsChanged;
     /// <summary>Slots were added, removed or changed.</summary>
@@ -51,10 +53,12 @@ public sealed partial class Backend : INotifyPropertyChanged
     double _centerSpring;
     double _centerSpringWidth = 0.05;
     double _rampWidth = 5.0;
+#if !COMP
     int _neutralButton = -1;
     int _actionButton = -1;
     int _actionMax;
     string _actionMode = "hold";
+#endif
     string _themeMode = "";
     bool _autoStart, _startMinimized, _hideToTray;
     bool _initializing = true;
@@ -117,7 +121,9 @@ public sealed partial class Backend : INotifyPropertyChanged
         _installId = InstallId();
         LoadButtonMapping();
         LoadSettings();
+#if !COMP
         LoadMacros();
+#endif
 
         var hub = InputHub.Instance;
         hub.Tick = EngineTick;
@@ -132,11 +138,13 @@ public sealed partial class Backend : INotifyPropertyChanged
         After(1000, UpdateVigemStatus);
         After(1100, TryAutoStartEmulation);
         After(1500, () => Reassert(pulse: true));
-        After(1800, ConsumeUpdateState);
         After(_autoStart ? 1500 : 12000, ApplyAutoStart);
+#if !COMP
+        After(1800, ConsumeUpdateState);
         After(3000, () => CheckForUpdates(quiet: true));
-        After(5200, SendStartupTelemetry);
         Every(TimeSpan.FromMinutes(5), () => CheckForUpdates(quiet: true));
+#endif
+        After(5200, SendStartupTelemetry);
         Every(TimeSpan.FromMinutes(5), SendPresenceTelemetry);
         Every(TimeSpan.FromSeconds(8), () => Reassert());
     }
@@ -152,7 +160,9 @@ public sealed partial class Backend : INotifyPropertyChanged
         ReadOnly = true;
         LoadButtonMapping();
         LoadSettings();
+#if !COMP
         LoadMacros();
+#endif
         var hub = InputHub.Instance;
         hub.Start();
         After(100, RefreshDevices);
@@ -201,7 +211,9 @@ public sealed partial class Backend : INotifyPropertyChanged
 
     void RevertStatus()
     {
+#if !COMP
         if (UpdateBusy) return;
+#endif
         _statusText = _running ? "Active: Emulating controller" : "Ready";
         _statusTone = _running ? Tone.Success : Tone.Muted;
         Notify(nameof(StatusText), nameof(StatusTone));
@@ -226,6 +238,7 @@ public sealed partial class Backend : INotifyPropertyChanged
     public int SteeringRange => _steeringRange;
     public int MaxSteeringRange => Profiles.MaxSteeringRange(CurrentDeviceName(), _currentProfile);
     public double CenterSpring => _centerSpring;
+#if !COMP
     public int NeutralButton => _neutralButton;
     public string NeutralButtonLabel => _neutralButton < 0 ? "Not set" : ButtonName(_neutralButton);
     public int SteeringActionButton => _actionButton;
@@ -233,6 +246,7 @@ public sealed partial class Backend : INotifyPropertyChanged
     public string SteeringActionMode => _actionMode;
     public string SteeringLimitSummary => _actionButton < 0 ? "Not set"
         : $"{ButtonName(_actionButton)}, max {_actionMax}%, {(_actionMode == "toggle" ? "toggle" : "hold")}";
+#endif
     public string SessionTime => _sessionTime;
     public bool AutoStart => _autoStart;
     public bool StartMinimized => _startMinimized;
@@ -252,12 +266,14 @@ public sealed partial class Backend : INotifyPropertyChanged
 
     // ---- small helpers shared by the partial files ----
 
+#if !COMP
     internal static int ButtonSetting(object? v)
     {
         if (v == null) return -1;
         var i = Json.ToInt(v, -1);
         return i < 0 ? -1 : i;
     }
+#endif
 
     internal static JObj MapToJson(Dictionary<string, string> map)
     {
@@ -334,10 +350,12 @@ public sealed partial class Backend : INotifyPropertyChanged
             InvertGas = _invertGas,
             InvertBrake = _invertBrake,
             Pedals = Pedals.Copy(_pedalCal),
+#if !COMP
             NeutralButton = _neutralButton,
             ActionButton = _actionButton,
             ActionMaxPercent = _actionMax,
             ActionMode = _actionMode,
+#endif
             Buttons = MapConfig.BuildButtons(_buttonMapping),
             ButtonNames = new Dictionary<string, string>(_buttonMapping),
         };

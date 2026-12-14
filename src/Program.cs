@@ -25,14 +25,18 @@ public static class Program
             return Assembly.Load(bytes);
         };
 
+#if COMP
+        var setup = false;
+#else
         // Setup and uninstall run without the single-instance lock; silent setup has no window at all
         if (Install.IsSilent(args)) return Install.RunSilent(args);
         var setup = Install.IsSetup(args) || Install.IsUninstall(args);
+#endif
 
         // --shot only renders to a PNG, so it may run beside the real app
         if (!setup && !args.Contains("--shot"))
         {
-            _single = new Mutex(true, @"Local\TrueAxis.App", out var first);
+            _single = new Mutex(true, @"Local\" + Paths.AppName + ".App", out var first);
             if (!first)
             {
                 // Bring the running copy to the front instead of starting a second one

@@ -13,11 +13,13 @@ public partial class SetupPage : UserControl
 {
     Backend? _b;
     bool _sync;
-    int _recTick;
 
     public SetupPage()
     {
         InitializeComponent();
+#if !COMP
+        Actions.Content = new ActionRows();
+#endif
         Loaded += (_, _) =>
         {
             if (_b != null) return;
@@ -25,7 +27,6 @@ public partial class SetupPage : UserControl
             _b.PropertyChanged += OnChanged;
             _b.SlotsChanged += BuildSlots;
             BuildSlots();
-            SyncRecording();
         };
     }
 
@@ -33,41 +34,18 @@ public partial class SetupPage : UserControl
     {
         switch (e.PropertyName)
         {
-            case nameof(Backend.MacroRecording):
-            case nameof(Backend.MacroPlaying):
-                SyncRecording();
-                break;
             case nameof(Backend.Running):
             case nameof(Backend.Devices):
             case "":
             case null:
                 BuildSlots();
-                SyncRecording();
                 break;
         }
     }
 
-    void SyncRecording()
-    {
-        if (_b == null) return;
-        RecordRow.Tag = _b.MacroRecording ? "Recording... click to stop" : "";
-        RecordRow.IsEnabled = !_b.MacroPlaying;
-        RecordPanel.Visibility = _b.MacroRecording ? Visibility.Visible : Visibility.Collapsed;
-        if (_b.MacroRecording) Frame();
-    }
-
-    /// <summary>Live recording feedback, about 12 times a second.</summary>
-    public void Frame()
-    {
-        if (_b == null || !_b.MacroRecording || ++_recTick % 5 != 0) return;
-        var s = _b.RecordingStatus();
-        RecDevice.Text = "Recording: " + s.Device;
-        RecHeld.Text = "Pressed now: " + s.Held;
-        RecOutputs.Text = "Captured output: " + s.Outputs;
-        RecUnmapped.Text = s.Unmapped.Length > 0 ? $"Unmapped buttons: {s.Unmapped}. Assign these in Button mapping, then record again." : "";
-        RecUnmapped.Visibility = s.Unmapped.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
-        RecStats.Text = $"{s.Seconds:0.0}s - {s.Frames} samples";
-    }
+#if !COMP
+    public void Frame() => ((ActionRows)Actions.Content).Frame();
+#endif
 
     // ---- slots ----
 
@@ -162,9 +140,6 @@ public partial class SetupPage : UserControl
 
     void Buttons_Click(object sender, RoutedEventArgs e) => MainWindow.Instance.ShowSheet(new ButtonsSheet());
     void Wizard_Click(object sender, RoutedEventArgs e) => MainWindow.Instance.ShowSheet(new PedalSheet());
-    void Macros_Click(object sender, RoutedEventArgs e) => MainWindow.Instance.ShowSheet(new MacrosSheet());
-    void Neutral_Click(object sender, RoutedEventArgs e) => MainWindow.Instance.ShowSheet(new NeutralSheet());
-    void Limit_Click(object sender, RoutedEventArgs e) => MainWindow.Instance.ShowSheet(new LimitSheet());
 
     void Hide_Click(object sender, RoutedEventArgs e)
     {
@@ -204,6 +179,55 @@ public partial class SetupPage : UserControl
             HidePanel.BringIntoView();
         }
     }
+}
+
+#if !COMP
+public partial class ActionRows : StackPanel
+{
+    Backend? _b;
+    int _recTick;
+
+    public ActionRows()
+    {
+        InitializeComponent();
+        Loaded += (_, _) =>
+        {
+            if (_b != null) return;
+            _b = MainWindow.Instance.Backend;
+            _b.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName is nameof(Backend.MacroRecording) or nameof(Backend.MacroPlaying) or "" or null)
+                    SyncRecording();
+            };
+            SyncRecording();
+        };
+    }
+
+    void SyncRecording()
+    {
+        if (_b == null) return;
+        RecordRow.Tag = _b.MacroRecording ? "Recording... click to stop" : "";
+        RecordRow.IsEnabled = !_b.MacroPlaying;
+        RecordPanel.Visibility = _b.MacroRecording ? Visibility.Visible : Visibility.Collapsed;
+        if (_b.MacroRecording) Frame();
+    }
+
+    /// <summary>Live recording feedback, about 12 times a second.</summary>
+    public void Frame()
+    {
+        if (_b == null || !_b.MacroRecording || ++_recTick % 5 != 0) return;
+        var s = _b.RecordingStatus();
+        RecDevice.Text = "Recording: " + s.Device;
+        RecHeld.Text = "Pressed now: " + s.Held;
+        RecOutputs.Text = "Captured output: " + s.Outputs;
+        RecUnmapped.Text = s.Unmapped.Length > 0 ? $"Unmapped buttons: {s.Unmapped}. Assign these in Button mapping, then record again." : "";
+        RecUnmapped.Visibility = s.Unmapped.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        RecStats.Text = $"{s.Seconds:0.0}s - {s.Frames} samples";
+    }
+
+    void Macros_Click(object sender, RoutedEventArgs e) => MainWindow.Instance.ShowSheet(new MacrosSheet());
+    void Neutral_Click(object sender, RoutedEventArgs e) => MainWindow.Instance.ShowSheet(new NeutralSheet());
+    void Limit_Click(object sender, RoutedEventArgs e) => MainWindow.Instance.ShowSheet(new LimitSheet());
 
     void Record_Click(object sender, RoutedEventArgs e)
     {
@@ -212,3 +236,4 @@ public partial class SetupPage : UserControl
         else MainWindow.Instance.ShowSheet(new PromptSheet("Record macro", "Name this macro", "Start recording", name => _b.StartMacroRecording(name)));
     }
 }
+#endif

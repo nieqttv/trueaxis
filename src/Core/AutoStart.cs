@@ -8,12 +8,12 @@ namespace TrueAxis.Core;
 public static class AutoStart
 {
     const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
-    const string Name = "TrueAxis";
+    const string Name = Paths.AppName;
 
     static string Command(bool minimized) => $"\"{Paths.Self}\" --startup" + (minimized ? " --minimized" : "");
 
     // 4.x also wrote a Startup folder shortcut; next to the Run key that started a second copy
-    static string LegacyShortcut => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Startup), "TrueAxis.lnk");
+    static string LegacyShortcut => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Startup), Name + ".lnk");
 
     public static bool Enable(bool minimized)
     {

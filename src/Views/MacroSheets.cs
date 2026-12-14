@@ -98,6 +98,7 @@ public partial class HardwareSheet : Sheet
     }
 }
 
+#if !COMP
 /// <summary>Every macro, with play, trigger and delete.</summary>
 public partial class MacrosSheet : Sheet
 {
@@ -320,3 +321,4 @@ public partial class ActionSheet : Sheet
         Show(_parent);
     }
 }
+#endif

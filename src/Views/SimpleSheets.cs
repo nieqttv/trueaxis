@@ -60,6 +60,7 @@ public partial class VigemSheet : Sheet
     }
 }
 
+#if !COMP
 /// <summary>Capture the button that centers steering while held.</summary>
 public partial class NeutralSheet : Sheet
 {
@@ -138,3 +139,4 @@ public partial class LimitSheet : Sheet
         Close();
     }
 }
+#endif

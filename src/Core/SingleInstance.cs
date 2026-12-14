@@ -6,7 +6,7 @@ namespace TrueAxis.Core;
 /// <summary>A second start asks the running copy to show its window.</summary>
 public static class SingleInstance
 {
-    public static readonly uint ShowMessage = RegisterWindowMessageW("TrueAxis.ShowWindow");
+    public static readonly uint ShowMessage = RegisterWindowMessageW(Paths.AppName + ".ShowWindow");
 
     public static void SignalShow() => PostMessageW((IntPtr)0xffff, ShowMessage, IntPtr.Zero, IntPtr.Zero);
 

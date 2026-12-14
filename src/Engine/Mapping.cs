@@ -134,10 +134,12 @@ public sealed class MapConfig
     public double[] CurveLut = Curves.Lut("linear", null);
     public bool InvertGas, InvertBrake;
     public Dictionary<string, PedalCal> Pedals = new();
+#if !COMP
     public int NeutralButton = -1;
     public int ActionButton = -1;
     public int ActionMaxPercent;
     public string ActionMode = "hold";
+#endif
     public ButtonOut[] Buttons = Array.Empty<ButtonOut>();
     public Dictionary<string, string> ButtonNames = new();
 
@@ -230,6 +232,7 @@ public static class Mapper
         return (gas, brake, (right ? 1 : 0) - (left ? 1 : 0));
     }
 
+#if !COMP
     static bool Pressed(bool[] buttons, int index) => index >= 0 && index < buttons.Length && buttons[index];
 
     /// <summary>Clamp steering while the steering limit button is held (or toggled on).</summary>
@@ -251,6 +254,7 @@ public static class Mapper
         else active = pressed;
         return active ? Math.Max(-limit, Math.Min(limit, v)) : v;
     }
+#endif
 
     public static double BeforeCurve(double raw, MapConfig c) =>
         Square(Deadzone(Math.Max(-1, Math.Min(1, raw * c.SteeringScale)), c), c);
@@ -261,8 +265,12 @@ public static class Mapper
         var s = BeforeCurve(raw, c);
         if (output) s = Curve(s, c.CurveLut);
         s = Math.Max(-1, Math.Min(1, s));
+#if COMP
+        return s;
+#else
         if (Pressed(buttons, c.NeutralButton)) return 0;
         return Limit(s, buttons, c, t, updateToggle: output);
+#endif
     }
 
     /// <summary>
@@ -277,7 +285,11 @@ public static class Mapper
         var held = Held(buttons, c, suppressed);
         var steer = 0.0;
         if (a[0] < axes.Length) steer = Steer(axes[a[0]] * 2 - 1, buttons, c, t, output: true);
+#if COMP
+        if (held.Steer != 0) steer = held.Steer;
+#else
         if (held.Steer != 0) steer = Limit(Pressed(buttons, c.NeutralButton) ? 0 : held.Steer, buttons, c, t, updateToggle: false);
+#endif
         s.LeftX = (short)(int)(steer * 32767);
         var gas = held.Gas ? 1 : Pedals.Value("gas", axes, pedalAxes, c.Pedals, a, c.InvertGas);
         var brake = held.Brake ? 1 : Pedals.Value("brake", axes, pedalAxes, c.Pedals, a, c.InvertBrake);

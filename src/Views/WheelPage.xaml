@@ -38,25 +38,13 @@
 
         <WrapPanel x:Name="Presets" Margin="28,10,28,0"/>
 
-        <StackPanel x:Name="SpringPanel">
-            <Border Style="{StaticResource Line}" Margin="0,18,0,16"/>
-            <Grid Margin="28,0,28,0">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="130"/>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="70"/>
-                </Grid.ColumnDefinitions>
-                <TextBlock Text="Center spring" Style="{StaticResource RowLabel}" ToolTip="Hardware autocenter strength"/>
-                <Slider Grid.Column="1" Minimum="0" Maximum="1" TickFrequency="0.01" IsSnapToTickEnabled="True" SmallChange="0.01" LargeChange="0.1"
-                        Value="{Binding CenterSpring, Mode=OneWay}" ValueChanged="Spring_Changed" VerticalAlignment="Center"/>
-                <TextBlock Grid.Column="2" Style="{StaticResource Value}" HorizontalAlignment="Right"
-                           Text="{Binding CenterSpring, StringFormat={}{0:P0}}"/>
-            </Grid>
-            <TextBlock x:Name="SpringHint" Style="{StaticResource T.Muted}" Margin="28,8,28,0" TextWrapping="Wrap" Text="{Binding CenterSpringHint}"/>
-        </StackPanel>
-
         <StackPanel x:Name="ForcePanel">
             <Border Style="{StaticResource Line}" Margin="0,18,0,4"/>
+            <DockPanel x:Name="SpringRow" Style="{StaticResource EffectRow}">
+                <TextBlock Text="Center spring" Width="130" Style="{StaticResource RowLabel}" ToolTip="Hardware autocenter strength"/>
+                <TextBlock DockPanel.Dock="Right" Width="70" TextAlignment="Right" Style="{StaticResource Value}" Text="{Binding CenterSpring, StringFormat={}{0:P0}}"/>
+                <Slider Style="{StaticResource Effect}" Value="{Binding CenterSpring, Mode=OneWay}" ValueChanged="Spring_Changed" ToolTip="{Binding CenterSpringHint}"/>
+            </DockPanel>
             <DockPanel Tag="4" Style="{StaticResource EffectRow}">
                 <TextBlock Text="Force feedback" Width="130" Style="{StaticResource RowLabel}" ToolTip="Strength of the game's force feedback"/>
                 <TextBlock DockPanel.Dock="Right" Width="70" TextAlignment="Right" Style="{StaticResource Value}" Text="{Binding MozaStrength, StringFormat={}{0:P0}}"/>

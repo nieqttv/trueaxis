@@ -53,12 +53,14 @@ public partial class WheelPage : UserControl
         if (_b == null) return;
         var deg = _b.SteeringRange;
         foreach (RadioButton chip in Presets.Children) chip.IsChecked = (int)chip.Tag == deg;
-        SpringPanel.Visibility = _b.HardwareCapable ? Visibility.Visible : Visibility.Collapsed;
-        SpringHint.Visibility = _b.CenterSpring > 0 ? Visibility.Visible : Visibility.Collapsed;
         foreach (var panel in new[] { ForcePanel, LightsPanel })
         {
             var rows = panel.Children.OfType<DockPanel>().ToList();
-            foreach (var row in rows) row.Visibility = _b.MozaHas(int.Parse((string)row.Tag)) ? Visibility.Visible : Visibility.Collapsed;
+            foreach (var row in rows)
+            {
+                var available = row == SpringRow ? _b.HardwareCapable : _b.MozaHas(int.Parse((string)row.Tag));
+                row.Visibility = available ? Visibility.Visible : Visibility.Collapsed;
+            }
             panel.Visibility = rows.Any(r => r.Visibility == Visibility.Visible) ? Visibility.Visible : Visibility.Collapsed;
         }
         foreach (RadioButton mode in LightModes.Children) mode.IsChecked = Math.Abs(TagValue(mode) - _b.MozaLightMode) < 0.01;

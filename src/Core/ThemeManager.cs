@@ -7,8 +7,8 @@ namespace TrueAxis.Core;
 /// <summary>Light and dark from Taelo. A saved choice wins; with none, TrueAxis follows Windows.</summary>
 public static class ThemeManager
 {
-    static readonly Uri LightUri = new("pack://application:,,,/TrueAxis;component/Themes/Light.xaml");
-    static readonly Uri DarkUri = new("pack://application:,,,/TrueAxis;component/Themes/Dark.xaml");
+    static readonly Uri LightUri = new("pack://application:,,,/Themes/Light.xaml");
+    static readonly Uri DarkUri = new("pack://application:,,,/Themes/Dark.xaml");
 
     public static bool IsDark { get; private set; }
     public static event Action? Changed;

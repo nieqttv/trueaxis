@@ -122,18 +122,28 @@ public sealed partial class Backend
         InputHub.Instance.Invoke(() =>
         {
             _emulating = false;
+#if !COMP
             _macro = null;
+#endif
             _runJoy = null;
             _runPedals = null;
             ReleaseOutputs();
         });
+#if COMP
+        InputHub.Instance.Active = false;
+#else
         InputHub.Instance.Active = _recording;
+#endif
         _toggle.Reset();
         _sessionStart = null;
         _sessionTimer.Stop();
         UpdateSessionTime();
         if (_pedalSetup == null && _pedalJoy != null) ClosePedals();
+#if COMP
+        Notify(nameof(Running));
+#else
         Notify(nameof(Running), nameof(MacroPlaying));
+#endif
         Reassert();
         if (!quiet) Status("Ready to activate", Tone.Muted);
     }
@@ -146,14 +156,18 @@ public sealed partial class Backend
         try { _pad?.Release(); }
         catch (Exception e) { Log.Write("[VIGEM] " + e.Message); }
         _liveKeys.ReleaseAll();
+#if !COMP
         _macroKeys.ReleaseAll();
+#endif
         Keys.ReleaseAll();
     }
 
     /// <summary>Put outputs in a safe state before the updater takes over or the app exits.</summary>
     public void PrepareExit()
     {
+#if !COMP
         _recording = false;
+#endif
         try { SaveAll(); }
         catch { }
         if (_running) StopMapping(quiet: true);
@@ -167,7 +181,9 @@ public sealed partial class Backend
     /// <summary>The output step, on the input thread right after every controller was read.</summary>
     void EngineTick()
     {
+#if !COMP
         if (_recording) RecordFrame();
+#endif
         if (!_emulating || _pad == null) return;
         var joy = _runJoy;
         if (joy == null || !joy.Attached)
@@ -189,9 +205,13 @@ public sealed partial class Backend
             else pedals = Array.Empty<double>();
         }
 
+#if COMP
+        var state = Mapper.Build(_axes, _buttons, pedals, c, _toggle, null, _liveKeys);
+#else
         var suppressed = CheckMacroTriggers(_buttons);
         var state = Mapper.Build(_axes, _buttons, pedals, c, _toggle, suppressed.Count > 0 ? suppressed : null, _liveKeys);
         if (_macro != null) state = StepMacro(c, state);
+#endif
         try { _pad.Send(state); }
         catch (Exception e) { Log.Write("[VIGEM] " + e.Message); }
     }

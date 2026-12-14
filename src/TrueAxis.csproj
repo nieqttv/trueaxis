@@ -5,6 +5,7 @@
     besides the ViGEmBus driver. The setup is the same exe (TrueAxisSetup.exe or with install flags).
   -->
   <PropertyGroup>
+    <Configurations>Debug;Release;Comp</Configurations>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net48</TargetFramework>
     <UseWPF>true</UseWPF>
@@ -20,8 +21,8 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <StartupObject>TrueAxis.Program</StartupObject>
     <EnableDefaultApplicationDefinition>false</EnableDefaultApplicationDefinition>
-    <Version>5.2.0</Version>
-    <FileVersion>5.2.0.0</FileVersion>
+    <Version>5.2.1</Version>
+    <FileVersion>5.2.1.0</FileVersion>
     <Product>TrueAxis</Product>
     <Company>nieqtv</Company>
     <Copyright>nieqtv</Copyright>
@@ -33,7 +34,18 @@
     <NoWarn>$(NoWarn);CS1591;NU1701</NoWarn>
   </PropertyGroup>
 
-  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+  <PropertyGroup Condition="'$(Configuration)' == 'Comp'">
+    <AssemblyName>TrueAxisComp</AssemblyName>
+    <Product>TrueAxis Comp</Product>
+    <DefineConstants>$(DefineConstants);COMP</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(Configuration)' == 'Comp'">
+    <Compile Remove="Core\Install.cs;Core\HidHideSetup.cs;SetupWindow.xaml.cs;Engine\Backend.Macros.cs" />
+    <Page Remove="SetupWindow.xaml;Views\ActionSheet.xaml;Views\CustomMacroSheet.xaml;Views\MacrosSheet.xaml;Views\TriggerSheet.xaml;Views\LimitSheet.xaml;Views\NeutralSheet.xaml;Views\ActionRows.xaml" />
+  </ItemGroup>
+
+  <PropertyGroup Condition="'$(Configuration)' == 'Release' Or '$(Configuration)' == 'Comp'">
     <DebugType>none</DebugType>
     <Optimize>true</Optimize>
   </PropertyGroup>

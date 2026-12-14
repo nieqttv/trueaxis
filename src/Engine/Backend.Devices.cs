@@ -258,6 +258,7 @@ public sealed partial class Backend
         SaveSettings();
     }
 
+#if !COMP
     public void SetNeutralButton(int button)
     {
         _neutralButton = button < 0 ? -1 : button;
@@ -279,6 +280,7 @@ public sealed partial class Backend
         if (button < 0) Status("Steering limit cleared", Tone.Muted);
         else Status($"Steering limit button set to {ButtonName(button)}", Tone.Success);
     }
+#endif
 
     public void SetAutoStart(bool on)
     {
@@ -366,7 +368,11 @@ public sealed partial class Backend
         SaveButtonMapping();
         SaveSettings(force: true);
         ButtonMappingsChanged?.Invoke();
+#if COMP
+        Notify(nameof(ButtonStatus));
+#else
         Notify(nameof(ButtonStatus), nameof(NeutralButtonLabel), nameof(SteeringLimitSummary));
+#endif
     }
 
     /// <summary>Setup wizard: map the first pressed button to an Xbox output.</summary>

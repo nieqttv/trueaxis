@@ -26,6 +26,7 @@ public partial class App : Application
 
         var args = StartupArgs;
 
+#if !COMP
         // TrueAxisSetup.exe, or TrueAxis.exe --uninstall from Settings, Apps: only the setup window, always dark
         if (SetupMode)
         {
@@ -35,6 +36,7 @@ public partial class App : Application
             MainWindow.Show();
             return;
         }
+#endif
 
         // Offscreen render of the window for checks without a display session
         if (args.Length >= 2 && args[0] == "--shot")
@@ -43,7 +45,9 @@ public partial class App : Application
             return;
         }
 
+#if !COMP
         Install.Refresh();
+#endif
         var backend = new Backend(Dispatcher) { LaunchedFromStartup = args.Contains("--startup") };
         backend.Start();
         ThemeManager.Init(backend.ThemeMode);

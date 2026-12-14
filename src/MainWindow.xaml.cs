@@ -31,11 +31,14 @@ public partial class MainWindow : Window
         Backend = backend;
         DataContext = backend;
         InitializeComponent();
+        Title = Paths.AppName;
         VersionText.Text = "v" + Backend.CurrentVersion;
 
         backend.PropertyChanged += OnBackendChanged;
         backend.VigemMissing += () => ShowSheet(new VigemSheet());
+#if !COMP
         backend.ExitRequested += Quit;
+#endif
         ThemeManager.Changed += SyncTheme;
 
 
@@ -138,7 +141,7 @@ public partial class MainWindow : Window
     void ShowTrayMenu()
     {
         var menu = new ContextMenu();
-        var open = new MenuItem { Header = "Open TrueAxis" };
+        var open = new MenuItem { Header = "Open " + Paths.AppName };
         open.Click += (_, _) => ShowFromTray();
         var toggle = new MenuItem { Header = Backend.Running ? "Deactivate" : "Activate" };
         toggle.Click += (_, _) => Backend.ToggleMapping();
@@ -152,7 +155,7 @@ public partial class MainWindow : Window
         menu.IsOpen = true;
     }
 
-    string TrayTip() => Backend.Running ? "TrueAxis: active" : "TrueAxis";
+    string TrayTip() => Backend.Running ? Paths.AppName + ": active" : Paths.AppName;
 
     public void Quit()
     {
@@ -192,7 +195,9 @@ public partial class MainWindow : Window
     void OnFrame()
     {
         if (DrivePage.IsVisible) DrivePage.Frame(Backend.Preview());
+#if !COMP
         if (SetupPage.IsVisible) SetupPage.Frame();
+#endif
         _sheet?.Frame();
     }
 
@@ -220,10 +225,12 @@ public partial class MainWindow : Window
             case nameof(Engine.Backend.AutoStart):
             case nameof(Engine.Backend.StartMinimized):
             case nameof(Engine.Backend.HideToTray):
+#if !COMP
             case nameof(Engine.Backend.UpdateAvailable):
             case nameof(Engine.Backend.UpdateBusy):
             case nameof(Engine.Backend.LatestVersion):
             case nameof(Engine.Backend.UpdateProgress):
+#endif
                 SyncFooter();
                 break;
             case "":
@@ -291,6 +298,7 @@ public partial class MainWindow : Window
         TrayToggle.IsChecked = Backend.HideToTray;
         TrayToggle.ToolTip = "Minimize to tray: " + (Backend.HideToTray ? "on" : "off");
         // Only there when a newer build is out; one click installs it
+#if !COMP
         var show = Backend.UpdateAvailable || Backend.UpdateBusy;
         UpdateButton.Visibility = UpdateSep.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
         UpdateButton.IsEnabled = !Backend.UpdateBusy;
@@ -306,6 +314,7 @@ public partial class MainWindow : Window
             EasingFunction = new System.Windows.Media.Animation.CubicEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut },
         });
         if (to <= 0) UpdateLine.Width = 0;
+#endif
     }
 
     // ---- header and footer actions ----
@@ -317,7 +326,12 @@ public partial class MainWindow : Window
     void AutoStart_Click(object sender, RoutedEventArgs e) => Backend.SetAutoStart(AutoStartToggle.IsChecked == true);
     void Minimized_Click(object sender, RoutedEventArgs e) => Backend.SetStartMinimized(MinimizedToggle.IsChecked == true);
     void Tray_Click(object sender, RoutedEventArgs e) => Backend.SetHideToTray(TrayToggle.IsChecked == true);
-    void Update_Click(object sender, RoutedEventArgs e) => Backend.UpdateButton();
+    void Update_Click(object sender, RoutedEventArgs e)
+    {
+#if !COMP
+        Backend.UpdateButton();
+#endif
+    }
 
     void Tab_Checked(object sender, RoutedEventArgs e)
     {

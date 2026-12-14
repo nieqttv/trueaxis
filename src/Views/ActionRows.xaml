@@ -1,0 +1,21 @@
+<StackPanel x:Class="TrueAxis.Views.ActionRows"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Border Style="{StaticResource Line}"/>
+    <Button Style="{StaticResource Row}" Content="Macros" Click="Macros_Click"/>
+    <Border Style="{StaticResource Line}"/>
+    <Button x:Name="RecordRow" Style="{StaticResource Row}" Content="Record macro" Click="Record_Click"/>
+    <Border x:Name="RecordPanel" Style="{StaticResource Card}" Margin="28,6,28,8" Padding="12" Visibility="Collapsed">
+        <StackPanel>
+            <TextBlock x:Name="RecDevice" FontSize="12" TextWrapping="Wrap"/>
+            <TextBlock x:Name="RecHeld" FontSize="12" Foreground="{DynamicResource Text2}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+            <TextBlock x:Name="RecOutputs" FontSize="12" Foreground="{DynamicResource Text}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+            <TextBlock x:Name="RecUnmapped" FontSize="12" Foreground="{DynamicResource Warning}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+            <TextBlock x:Name="RecStats" Style="{StaticResource T.Muted}" Margin="0,4,0,0"/>
+        </StackPanel>
+    </Border>
+    <Border Style="{StaticResource Line}"/>
+    <Button Style="{StaticResource Row}" Content="Neutral hold" Tag="{Binding NeutralButtonLabel}" Click="Neutral_Click"/>
+    <Border Style="{StaticResource Line}"/>
+    <Button Style="{StaticResource Row}" Content="Steering limit" Tag="{Binding SteeringLimitSummary}" Click="Limit_Click"/>
+</StackPanel>
