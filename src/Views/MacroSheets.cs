@@ -164,6 +164,7 @@ public partial class TriggerSheet : Sheet
 {
     readonly string _macro;
     readonly SortedSet<int> _combo = new();
+    readonly Backend.ButtonCapture _capture = new(B);
 
     public TriggerSheet(string macro)
     {
@@ -175,7 +176,7 @@ public partial class TriggerSheet : Sheet
     public override void Frame()
     {
         var before = _combo.Count;
-        foreach (var b in B.PressedButtons()) _combo.Add(b);
+        foreach (var b in _capture.PressedButtons()) _combo.Add(b);
         if (_combo.Count == before) return;
         Captured.Text = string.Join(" + ", _combo.Select(B.ButtonName));
         SetButton.IsEnabled = true;
@@ -259,7 +260,7 @@ public partial class ActionSheet : Sheet
     readonly string _type;
     readonly CustomMacroSheet _parent;
     readonly SortedSet<int> _buttons = new();
-    readonly HashSet<int> _held = new();
+    readonly Backend.ButtonCapture _capture = new(B);
 
     public ActionSheet(string type, CustomMacroSheet parent)
     {
@@ -289,15 +290,13 @@ public partial class ActionSheet : Sheet
     public override void Frame()
     {
         if (_type == "wait") return;
-        var pressed = B.PressedButtons();
+        var pressed = _capture.PressedButtons();
         var changed = false;
         foreach (var b in pressed)
         {
-            if (!_held.Add(b)) continue;
             if (!_buttons.Remove(b)) _buttons.Add(b);
             changed = true;
         }
-        _held.IntersectWith(pressed);
         if (!changed) return;
         Selected.Text = _buttons.Count == 0 ? "No buttons selected" : string.Join(" + ", _buttons.Select(B.ButtonName));
         AddButton.IsEnabled = _buttons.Count > 0;

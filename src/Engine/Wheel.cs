@@ -276,12 +276,10 @@ public static class Wheel
 
     static List<byte[]> RangeReports(int pid, int degrees)
     {
-        degrees = Math.Max(10, Math.Min(1080, degrees));
         if (Lg4ffPids.Contains(pid))
             return new List<byte[]> { new byte[] { 0x00, 0xf8, 0x81, (byte)(degrees & 0xff), (byte)((degrees >> 8) & 0xff), 0, 0, 0 } };
         if (DfpPids.Contains(pid))
         {
-            degrees = Math.Max(40, Math.Min(900, degrees));
             var full = degrees > 200 ? 900 : 200;
             var reports = new List<byte[]> { new byte[] { 0x00, 0xf8, (byte)(degrees > 200 ? 0x03 : 0x02), 0, 0, 0, 0, 0 } };
             var fine = new byte[] { 0x00, 0x81, 0x0b, 0, 0, 0, 0, 0 };
@@ -306,10 +304,12 @@ public static class Wheel
         foreach (var d in LogitechFor(hint))
         {
             if (d.Protocol is not ("lg4ff" or "dfp")) continue;
-            var reports = RangeReports(d.ProductId, degrees);
+            var applied = d.Protocol == "dfp" ? Math.Max(40, Math.Min(900, degrees)) : degrees;
+            var reports = RangeReports(d.ProductId, applied);
             if (reports.Count == 0) continue;
             if (reports.All(r => WriteReport(d.Path, r)))
             {
+                LogitechApplied = applied;
                 Log.Write($"[WHEEL HID] {d.Name} range report accepted via {d.Protocol} on interface {d.Interface}");
                 return true;
             }
@@ -396,8 +396,7 @@ public static class Wheel
         degrees = Math.Max(10, Math.Min(1080, degrees));
         if (SetClassicRange(degrees, hint))
         {
-            LogitechApplied = degrees;
-            LogitechStatus = $"Classic Logitech hardware range command accepted: {degrees} degrees";
+            LogitechStatus = $"Classic Logitech hardware range command accepted: {LogitechApplied} degrees";
             return true;
         }
         var psMode = LogitechFor(hint).Any(d => d.Protocol == "g923_ps_mode");
@@ -405,8 +404,7 @@ public static class Wheel
         {
             if (SwitchG923ToNative(hint) && SetClassicRange(degrees, hint))
             {
-                LogitechApplied = degrees;
-                LogitechStatus = $"G923 PS-mode switched and range command accepted: {degrees} degrees";
+                LogitechStatus = $"G923 PS-mode switched and range command accepted: {LogitechApplied} degrees";
                 return true;
             }
         }

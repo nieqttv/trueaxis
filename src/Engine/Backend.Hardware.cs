@@ -209,10 +209,17 @@ public sealed partial class Backend
         SyncTrackmaniaLights();
         // A result for an older device or setting must not overwrite the current one
         if (r.Id != _hardwareRequest || r.Hint != LogitechHint()) return;
-        _lastHardwareRange = r.RangeOk ? r.Applied : null;
+        SetAppliedRange(r.RangeOk ? r.Applied : null);
         if (!r.ShowStatus) return;
         if (r.RangeOk || r.SpringOk) Status("Wheel hardware settings refreshed", Tone.Success);
         else Status("Hardware controls unavailable for this device. Pedal and button mapping still work.", Tone.Warning);
+    }
+
+    void SetAppliedRange(int? range)
+    {
+        if (_lastHardwareRange == range) return;
+        _lastHardwareRange = range;
+        Publish();
     }
 
     public void SetSteeringRange(int degrees)
@@ -396,6 +403,7 @@ public sealed partial class Backend
         string device = CurrentDeviceName(), profile = _currentProfile, hint = LogitechHint(), vendor = HardwareVendor();
         if (modeSwitch) degrees = Math.Max(180, Math.Min(900, _steeringRange));
         var target = degrees;
+        var request = ++_hardwareRequest;
         return Task.Run(() =>
         {
             bool ok;
@@ -425,7 +433,10 @@ public sealed partial class Backend
                 applied = ok ? Wheel.LogitechApplied : null;
                 status = ok ? $"Range command sent: {applied} deg" : Wheel.LogitechStatus.Length > 0 ? Wheel.LogitechStatus : "Hardware steering range command failed";
             }
-            _lastHardwareRange = ok ? applied : null;
+            Ui(() =>
+            {
+                if (request == _hardwareRequest && hint == LogitechHint()) SetAppliedRange(applied);
+            });
             var entry = new JObj
             {
                 ["time"] = Now(),

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using TrueAxis.Core;
 
 namespace TrueAxis.Engine;
@@ -12,6 +13,8 @@ public sealed class DeviceSlot
     public int DeviceIndex = -1;
     public string Profile = Profiles.Default;
     public Dictionary<string, string> ButtonMapping = new();
+    public Dictionary<string, int[]> InvertedButtons = new();
+    public Dictionary<string, InversionToggle[]> InversionToggles = new();
     public bool InvertGas, InvertBrake;
     public Dictionary<string, PedalCal> PedalCalibration = new();
     public int SteeringAxis = -1;
@@ -40,6 +43,19 @@ public sealed class DeviceSlot
         ["device_index"] = (long)DeviceIndex,
         ["profile"] = Profile,
         ["button_mapping"] = Backend.MapToJson(ButtonMapping),
+        ["inverted_buttons"] = InvertedButtons.Aggregate(new JObj(), (o, pair) =>
+        {
+            o[pair.Key] = pair.Value.Select(i => (object?)(long)i).ToList();
+            return o;
+        }),
+        ["inversion_toggles"] = InversionToggles.Aggregate(new JObj(), (o, pair) =>
+        {
+            o[pair.Key] = pair.Value.Select(t => (object?)new JObj
+            {
+                ["target"] = (long)t.Target, ["button"] = (long)t.Button, ["closed"] = t.Closed,
+            }).ToList();
+            return o;
+        }),
         ["invert_gas"] = InvertGas,
         ["invert_brake"] = InvertBrake,
         ["pedal_calibration"] = Pedals.ToJson(PedalCalibration),
@@ -72,6 +88,12 @@ public sealed class DeviceSlot
             DeviceIndex = d.Int("device_index", -1),
             Profile = d.Str("profile", Profiles.Default),
             ButtonMapping = Backend.MapFromJson(d.Obj("button_mapping")),
+            InvertedButtons = (d.Obj("inverted_buttons") ?? new JObj()).Where(kv => kv.Value is List<object?>)
+                .ToDictionary(kv => kv.Key, kv => ((List<object?>)kv.Value!).Select(v => Json.ToInt(v, -1)).Where(i => i >= 0).Distinct().ToArray()),
+            InversionToggles = (d.Obj("inversion_toggles") ?? new JObj()).Where(kv => kv.Value is List<object?>)
+                .ToDictionary(kv => kv.Key, kv => ((List<object?>)kv.Value!).OfType<JObj>()
+                    .Select(t => new InversionToggle(t.Int("target", -1), t.Int("button", -1), t.Bool("closed")))
+                    .Where(t => t.Target >= 0 && t.Button >= 0).GroupBy(t => t.Target).Select(g => g.Last()).ToArray()),
             InvertGas = d.Bool("invert_gas"),
             InvertBrake = d.Bool("invert_brake"),
             PedalCalibration = Pedals.Normalize(d["pedal_calibration"]),

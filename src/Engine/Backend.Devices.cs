@@ -175,6 +175,7 @@ public sealed partial class Backend
             _userButtonOverrides[_joy.Name] = new Dictionary<string, string>(_buttonMapping);
 
         _currentDeviceIndex = index;
+        _lastHardwareRange = null;
         InputHub.Instance.Close(_joy);
         _joy = null;
         try
@@ -312,6 +313,36 @@ public sealed partial class Backend
 
     public string GetButtonMapping(int index) => _buttonMapping.TryGetValue(index.ToString(), out var m) ? m : Profiles.Disabled;
 
+    public IReadOnlyList<int> InvertedButtons => _joy != null && _slots[_activeSlot].InvertedButtons.TryGetValue(_joy.Name, out var indices)
+        ? indices : Array.Empty<int>();
+
+    public IReadOnlyList<InversionToggle> InversionToggles => _config.InversionToggles;
+    public bool IsButtonInverted(int index) => _config.IsInverted(index);
+
+    public void SetInversionToggle(int target, int button, bool closed = false)
+    {
+        if (_joy is not { Attached: true } || target < 0 || target >= _joy.NumButtons || button >= _joy.NumButtons) return;
+        var devices = _slots[_activeSlot].InversionToggles;
+        var toggles = InversionToggles.Where(t => t.Target != target).ToList();
+        if (button >= 0) toggles.Add(new InversionToggle(target, button, closed));
+        if (toggles.Count == 0) devices.Remove(_joy.Name);
+        else devices[_joy.Name] = toggles.ToArray();
+        if (_initializing || ReadOnly) Publish();
+        else SaveSettings();
+    }
+
+    public void SetButtonInverted(int index, bool inverted)
+    {
+        if (_joy == null || index < 0 || index >= _joy.NumButtons) return;
+        var indices = new SortedSet<int>(InvertedButtons);
+        if (!(inverted ? indices.Add(index) : indices.Remove(index))) return;
+        var devices = _slots[_activeSlot].InvertedButtons;
+        if (indices.Count == 0) devices.Remove(_joy.Name);
+        else devices[_joy.Name] = indices.ToArray();
+        if (_initializing || ReadOnly) Publish();
+        else SaveSettings();
+    }
+
     public void SetButtonMapping(int index, string output)
     {
         if (Profiles.IsHeader(output)) return;
@@ -365,18 +396,58 @@ public sealed partial class Backend
         _userConfiguredDevices[_joy.Name] = true;
     }
 
-    public List<int> PressedButtons()
+    public sealed class ButtonCapture
     {
-        var list = new List<int>();
-        if (_joy == null) return list;
-        var (_, buttons) = _joy.Snapshot();
-        // On the mouse, a left click is how the capture dialogs themselves are used
-        for (var i = _joy.Virtual ? 1 : 0; i < buttons.Length; i++)
-            if (buttons[i]) list.Add(i);
-        return list;
+        readonly Backend _backend;
+        readonly List<int> _pressed = new();
+        Joy? _device;
+        bool[] _rest = Array.Empty<bool>();
+        double[] _axes = Array.Empty<double>();
+        bool[] _buttons = Array.Empty<bool>();
+        bool[] _previous = Array.Empty<bool>();
+        public bool Held { get; private set; }
+
+        public ButtonCapture(Backend backend)
+        {
+            _backend = backend;
+            PressedButtons();
+        }
+
+        public bool NormallyClosed(int index) => _rest[index];
+
+        public IReadOnlyList<int> PressedButtons()
+        {
+            _pressed.Clear();
+            Held = false;
+            var joy = _backend._joy;
+            if (joy == null)
+            {
+                _device = null;
+                return _pressed;
+            }
+            joy.Snapshot(ref _axes, ref _buttons);
+            if (joy != _device || _buttons.Length != _rest.Length)
+            {
+                _device = joy;
+                // A closed switch can be at rest. Capture only changes away from the opening sample.
+                _rest = joy.Virtual ? new bool[_buttons.Length] : (bool[])_buttons.Clone();
+                _previous = new bool[_buttons.Length];
+            }
+            else
+            {
+                for (var i = joy.Virtual ? 1 : 0; i < _buttons.Length; i++)
+                {
+                    if (_buttons[i] == _rest[i]) continue;
+                    Held = true;
+                    if (_buttons[i] != _previous[i]) _pressed.Add(i);
+                }
+            }
+            (_previous, _buttons) = (_buttons, _previous);
+            return _pressed;
+        }
     }
 
-    public (double[] Axes, bool[] Buttons) Snapshot() => _joy?.Snapshot() ?? (Array.Empty<double>(), Array.Empty<bool>());
+    public (double[] Axes, bool[] Buttons) Snapshot() => _joy?.Snapshot(_config) ?? (Array.Empty<double>(), Array.Empty<bool>());
 
     // ---- axis inspector ----
 

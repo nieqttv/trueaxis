@@ -95,10 +95,36 @@ public static class Pedals
     }
 }
 
+public sealed record InversionToggle(int Target, int Button, bool Closed)
+{
+    internal bool? Down;
+    internal volatile bool Flipped;
+}
+
 /// <summary>Everything the output step needs for one slot, frozen so the input thread never sees a half-made change.</summary>
 public sealed class MapConfig
 {
     public int[] Axes = { 0, 2, 3 };
+    public int[] InvertedButtons = Array.Empty<int>();
+    public InversionToggle[] InversionToggles = Array.Empty<InversionToggle>();
+    public double SteeringScale = 1;
+
+    public bool IsInverted(int index)
+    {
+        var inverted = Array.IndexOf(InvertedButtons, index) >= 0;
+        foreach (var t in InversionToggles)
+            if (t.Target == index) return inverted != t.Flipped;
+        return inverted;
+    }
+
+    public void ApplyButtonInversion(bool[] buttons)
+    {
+        foreach (var i in InvertedButtons)
+            if ((uint)i < (uint)buttons.Length) buttons[i] = !buttons[i];
+        foreach (var t in InversionToggles)
+            if (t.Flipped && (uint)t.Target < (uint)buttons.Length) buttons[t.Target] = !buttons[t.Target];
+    }
+
     public bool DeadzoneEnabled;
     public double Deadzone;
     public bool Square;
@@ -226,10 +252,13 @@ public static class Mapper
         return active ? Math.Max(-limit, Math.Min(limit, v)) : v;
     }
 
+    public static double BeforeCurve(double raw, MapConfig c) =>
+        Square(Deadzone(Math.Max(-1, Math.Min(1, raw * c.SteeringScale)), c), c);
+
     /// <summary>Steering output -1..1. The preview leaves out the sensitivity curve, as 4.x did.</summary>
     public static double Steer(double raw, bool[] buttons, MapConfig c, SteerToggle t, bool output)
     {
-        var s = Square(Deadzone(raw, c), c);
+        var s = BeforeCurve(raw, c);
         if (output) s = Curve(s, c.CurveLut);
         s = Math.Max(-1, Math.Min(1, s));
         if (Pressed(buttons, c.NeutralButton)) return 0;

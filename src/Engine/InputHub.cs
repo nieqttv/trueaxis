@@ -15,6 +15,34 @@ public sealed class Joy
     readonly object _gate = new();
     double[] _axes = Array.Empty<double>();
     bool[] _buttons = Array.Empty<bool>();
+    bool _paused;
+    InversionToggle[] _toggles = Array.Empty<InversionToggle>();
+
+    internal void SetToggles(InversionToggle[] toggles)
+    {
+        lock (_gate)
+        {
+            if (_toggles == toggles) return;
+            _toggles = toggles;
+            foreach (var t in toggles)
+                t.Down = !_paused && t.Button < _buttons.Length ? _buttons[t.Button] != t.Closed : null;
+        }
+    }
+
+    void UpdateToggles()
+    {
+        foreach (var t in _toggles)
+        {
+            if (_paused || t.Button >= _buttons.Length)
+            {
+                t.Down = null;
+                continue;
+            }
+            var down = _buttons[t.Button] != t.Closed;
+            if (down && t.Down == false) t.Flipped = !t.Flipped;
+            t.Down = down;
+        }
+    }
 
     public int DeviceIndex { get; internal set; }
     public int InstanceId { get; internal set; }
@@ -27,22 +55,29 @@ public sealed class Joy
     public bool Virtual { get; internal set; }
 
     /// <summary>Axis values 0..1 (rest 0.5) and button states, as 4.x read them.</summary>
-    public void Snapshot(ref double[] axes, ref bool[] buttons)
+    public void Snapshot(ref double[] axes, ref bool[] buttons, MapConfig? config = null)
     {
         lock (_gate)
         {
+            if (!Attached)
+            {
+                axes = Array.Empty<double>();
+                buttons = Array.Empty<bool>();
+                return;
+            }
             if (axes.Length != _axes.Length) axes = new double[_axes.Length];
             if (buttons.Length != _buttons.Length) buttons = new bool[_buttons.Length];
             Array.Copy(_axes, axes, _axes.Length);
             Array.Copy(_buttons, buttons, _buttons.Length);
+            if (!_paused) config?.ApplyButtonInversion(buttons);
         }
     }
 
-    public (double[] Axes, bool[] Buttons) Snapshot()
+    public (double[] Axes, bool[] Buttons) Snapshot(MapConfig? config = null)
     {
         double[] a = Array.Empty<double>();
         bool[] b = Array.Empty<bool>();
-        Snapshot(ref a, ref b);
+        Snapshot(ref a, ref b, config);
         return (a, b);
     }
 
@@ -55,6 +90,7 @@ public sealed class Joy
             if (_buttons.Length != NumButtons) _buttons = new bool[NumButtons];
             for (var i = 0; i < _axes.Length; i++) _axes[i] = (Sdl.SDL_JoystickGetAxis(h, i) / 32768.0 + 1) / 2;
             for (var i = 0; i < _buttons.Length; i++) _buttons[i] = Sdl.SDL_JoystickGetButton(h, i) != 0;
+            UpdateToggles();
         }
     }
 
@@ -64,7 +100,8 @@ public sealed class Joy
         {
             if (_axes.Length != NumAxes) _axes = new double[NumAxes];
             if (_buttons.Length != NumButtons) _buttons = new bool[NumButtons];
-            MouseInput.Instance.Read(_axes, _buttons);
+            _paused = !MouseInput.Instance.Read(_axes, _buttons);
+            UpdateToggles();
         }
     }
 
@@ -74,6 +111,8 @@ public sealed class Joy
         {
             _axes = Array.Empty<double>();
             _buttons = Array.Empty<bool>();
+            foreach (var t in _toggles) t.Flipped = false;
+            _toggles = Array.Empty<InversionToggle>();
         }
     }
 }

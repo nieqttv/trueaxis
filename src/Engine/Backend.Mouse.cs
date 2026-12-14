@@ -54,6 +54,9 @@ public sealed partial class Backend
         }
         foreach (var i in new[] { _neutralButton, _actionButton })
             if (i >= 0 && i < bound.Length) bound[i] = true;
+        foreach (var t in InversionToggles)
+            if (t.Button < bound.Length) bound[t.Button] = true;
+        m.ButtonConfig = _config;
         m.Bound = bound;
         m.PauseButtons = pause.ToArray();
         m.CenterButtons = center.ToArray();
@@ -133,6 +136,6 @@ public sealed partial class Backend
         var (axes, buttons) = _joy.Snapshot();
         var c = _config;
         if (c.Axes[0] >= axes.Length) return 0;
-        return Math.Max(-1, Math.Min(1, Mapper.Square(Mapper.Deadzone(axes[c.Axes[0]] * 2 - 1, c), c)));
+        return Math.Max(-1, Math.Min(1, Mapper.BeforeCurve(axes[c.Axes[0]] * 2 - 1, c)));
     }
 }

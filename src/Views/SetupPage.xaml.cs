@@ -166,6 +166,55 @@ public partial class SetupPage : UserControl
     void Neutral_Click(object sender, RoutedEventArgs e) => MainWindow.Instance.ShowSheet(new NeutralSheet());
     void Limit_Click(object sender, RoutedEventArgs e) => MainWindow.Instance.ShowSheet(new LimitSheet());
 
+    void Hide_Click(object sender, RoutedEventArgs e)
+    {
+        if (HidePanel.Visibility == Visibility.Visible) HidePanel.Visibility = Visibility.Collapsed;
+        else ShowHidHide(null);
+    }
+
+    void HideAction_Click(object sender, RoutedEventArgs e)
+    {
+        if (HideAction.Tag is not HidHide.Option option) return;
+        if (option.Action == "Get HidHide")
+        {
+            try
+            {
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(
+                    "https://github.com/nefarius/HidHide/releases/latest") { UseShellExecute = true });
+            }
+            catch (Win32Exception) { HideText.Text = "Open github.com/nefarius/HidHide/releases in your browser."; }
+            return;
+        }
+        ShowHidHide(option);
+    }
+
+    async void ShowHidHide(HidHide.Option? apply)
+    {
+        var joy = _b?.Selected;
+        HideRow.IsEnabled = false;
+        HideAction.Visibility = Visibility.Collapsed;
+        HidePanel.Visibility = Visibility.Visible;
+        HideText.Text = "Checking HidHide...";
+        try
+        {
+            var option = await System.Threading.Tasks.Task.Run(() => HidHide.Check(joy, apply));
+            HideText.Text = (option.Device.Length > 0 ? joy?.Name + "\n" : "") + option.Text;
+            HideAction.Content = option.Action;
+            HideAction.Tag = option;
+            if (option.Action.Length > 0) HideAction.Visibility = Visibility.Visible;
+        }
+        catch (System.Exception ex)
+        {
+            HideText.Text = ex is System.InvalidOperationException || ex is System.IO.InvalidDataException
+                ? ex.Message : "Check HidHide Configuration Client, then reopen this panel to retry or undo.";
+        }
+        finally
+        {
+            HideRow.IsEnabled = true;
+            HidePanel.BringIntoView();
+        }
+    }
+
     void Record_Click(object sender, RoutedEventArgs e)
     {
         if (_b == null) return;

@@ -96,8 +96,9 @@ public partial class ButtonsSheet : Sheet
     readonly List<Border> _lights = new();
     readonly List<int> _rows = new();
     readonly bool _mouse;
-    bool _capturing;
-    HashSet<int> _heldAtCapture = new();
+    Backend.ButtonCapture? _capture;
+    int _target = -1;
+    readonly Dictionary<int, (Button Bind, Button Clear, TextBlock State)> _toggles = new();
 
     public ButtonsSheet()
     {
@@ -112,11 +113,13 @@ public partial class ButtonsSheet : Sheet
     {
         Rows.Children.Clear();
         _lights.Clear();
+        _toggles.Clear();
         _rows.Clear();
         // The mouse and keyboard has hundreds of inputs: list the mouse buttons and the keys in use
         if (_mouse)
         {
-            _rows.AddRange(MouseInput.Listed(B.ButtonMapping.Keys.Select(k => int.TryParse(k, out var i) ? i : -1)));
+            var mapped = B.ButtonMapping.Keys.Select(k => int.TryParse(k, out var i) ? i : -1);
+            _rows.AddRange(MouseInput.Listed(mapped.Concat(B.InvertedButtons).Concat(B.InversionToggles.Select(t => t.Target))));
             Count.Text = "Mouse buttons and the keys you add";
         }
         else
@@ -165,7 +168,65 @@ public partial class ButtonsSheet : Sheet
         };
         Grid.SetColumn(combo, 2);
         grid.Children.Add(combo);
+        AddInversion(grid, i);
         Rows.Children.Add(grid);
+    }
+
+    void AddInversion(Grid grid, int i)
+    {
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        var invert = new CheckBox
+        {
+            Style = (Style)FindResource("Switch"), Content = "Invert", ToolTip = "Default inversion when this device loads",
+            IsChecked = B.InvertedButtons.Contains(i), Margin = new Thickness(12, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center,
+        };
+        invert.Click += (_, _) => B.SetButtonInverted(i, invert.IsChecked == true);
+        Grid.SetColumn(invert, 3);
+        grid.Children.Add(invert);
+
+        grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        var panel = new WrapPanel { Margin = new Thickness(0, 2, 0, 0) };
+        Grid.SetRow(panel, 1);
+        Grid.SetColumn(panel, 2);
+        Grid.SetColumnSpan(panel, 2);
+        var bind = new Button { Style = (Style)FindResource("Btn.Ghost"), Height = 26, Padding = new Thickness(6, 0, 6, 0) };
+        var clear = new Button { Style = (Style)FindResource("Btn.Ghost"), Content = "Clear", Height = 26 };
+        var state = new TextBlock { Style = (Style)FindResource("T.Muted"), VerticalAlignment = VerticalAlignment.Center };
+        bind.Click += (_, _) => Capture(i);
+        clear.Click += (_, _) =>
+        {
+            B.SetInversionToggle(i, -1);
+            Capture(null);
+            SyncToggle(i);
+        };
+        panel.Children.Add(bind);
+        panel.Children.Add(clear);
+        panel.Children.Add(state);
+        grid.Children.Add(panel);
+        _toggles[i] = (bind, clear, state);
+        SyncToggle(i);
+    }
+
+    void SyncToggle(int index)
+    {
+        var (bind, clear, state) = _toggles[index];
+        var toggle = B.InversionToggles.FirstOrDefault(t => t.Target == index);
+        bind.Content = _target == index ? "Press a button..." : toggle == null ? "Bind toggle" : "Toggle: " + B.InputName(toggle.Button);
+        bind.ToolTip = "Press a physical button to switch inversion on or off";
+        clear.Visibility = state.Visibility = toggle == null ? Visibility.Collapsed : Visibility.Visible;
+        state.Text = B.IsButtonInverted(index) ? "Inverted" : "Normal";
+    }
+
+    void Capture(int? target)
+    {
+        if (_capture != null && target == _target) target = null;
+        var previous = _target;
+        _target = target ?? -1;
+        _capture = target.HasValue ? new Backend.ButtonCapture(B) : null;
+        AddKeyButton.Content = target == -1 ? "Press a key..." : "Add key";
+        if (previous >= 0) SyncToggle(previous);
+        if (_target >= 0) SyncToggle(_target);
     }
 
     public override void Frame()
@@ -176,15 +237,24 @@ public partial class ButtonsSheet : Sheet
             var i = _rows[r];
             _lights[r].SetResourceReference(Border.BackgroundProperty, i < buttons.Length && buttons[i] ? "Text" : "BorderStrong");
         }
-        if (!_capturing) return;
-        var pressed = B.PressedButtons();
-        // Ignore whatever was already held when capture began; take the first new key
-        _heldAtCapture.IntersectWith(pressed);
-        foreach (var i in pressed)
+        var toggles = B.InversionToggles;
+        for (var n = 0; n < toggles.Count; n++)
         {
-            if (_heldAtCapture.Contains(i)) continue;
-            _capturing = false;
-            AddKeyButton.Content = "Add key";
+            var target = toggles[n].Target;
+            if (!_toggles.TryGetValue(target, out var row)) continue;
+            var state = B.IsButtonInverted(target) ? "Inverted" : "Normal";
+            if (row.State.Text != state) row.State.Text = state;
+        }
+        if (_capture == null) return;
+        foreach (var i in _capture.PressedButtons())
+        {
+            if (_target >= 0)
+            {
+                B.SetInversionToggle(_target, i, _capture.NormallyClosed(i));
+                Capture(null);
+                break;
+            }
+            Capture(null);
             if (!_rows.Contains(i))
             {
                 _rows.Add(i);
@@ -194,12 +264,7 @@ public partial class ButtonsSheet : Sheet
         }
     }
 
-    void AddKey_Click(object sender, RoutedEventArgs e)
-    {
-        _capturing = !_capturing;
-        _heldAtCapture = new HashSet<int>(B.PressedButtons());
-        AddKeyButton.Content = _capturing ? "Press a key..." : "Add key";
-    }
+    void AddKey_Click(object sender, RoutedEventArgs e) => Capture(-1);
 
     void Auto_Click(object sender, RoutedEventArgs e) => Show(new PedalSheet());
 }
@@ -305,6 +370,7 @@ public partial class CalibrationSheet : Sheet
     };
 
     int _step;
+    readonly Backend.ButtonCapture _capture = new(B);
     bool _waitRelease;
     int _stuck;
     DateTime _closeAt = DateTime.MaxValue;
@@ -356,10 +422,10 @@ public partial class CalibrationSheet : Sheet
         }
         // 4.x checked every 50 ms; frames come every 16 ms
         if (++_tick % 3 != 0) return;
-        var pressed = B.PressedButtons();
+        var pressed = _capture.PressedButtons();
         if (_waitRelease)
         {
-            if (pressed.Count == 0) Advance();
+            if (!_capture.Held) Advance();
             // A button stuck down for 10 seconds moves on by itself
             else if (++_stuck > 200) Advance();
             return;

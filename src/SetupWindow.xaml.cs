@@ -77,7 +77,7 @@ public partial class SetupWindow : Window
     {
         Heading.Text = "Remove TrueAxis";
         VersionText.Text = "Version " + Backend.CurrentVersion;
-        Body.Text = "This removes TrueAxis, its Start menu shortcut, start with Windows and its entry in Apps. The ViGEm driver stays installed.";
+        Body.Text = "This removes TrueAxis, shortcuts and startup settings, and undoes wheel hiding set by TrueAxis. Drivers stay installed.";
         Option.Content = "Also remove settings and macros";
         Option.IsChecked = false;
         PrimaryButton.Content = "Remove";
@@ -97,7 +97,8 @@ public partial class SetupWindow : Window
         {
             if (_uninstall)
             {
-                Install.Uninstall(Option.IsChecked == true);
+                var removeData = Option.IsChecked == true;
+                await Task.Run(() => Install.Uninstall(removeData));
                 Finish("TrueAxis is removed", "Thanks for using TrueAxis.", "Close");
                 return;
             }

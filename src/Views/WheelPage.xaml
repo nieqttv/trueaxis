@@ -24,9 +24,9 @@
                 <ColumnDefinition Width="70"/>
             </Grid.ColumnDefinitions>
             <TextBlock Text="Steering range" Style="{StaticResource RowLabel}"
-                       ToolTip="The real rotation of the wheel, set on the wheel itself when it supports it"/>
-            <Slider x:Name="RangeSlider" Grid.Column="1" Minimum="10" Maximum="{Binding MaxSteeringRange}" TickFrequency="10" IsSnapToTickEnabled="True"
-                    SmallChange="10" LargeChange="90" Value="{Binding SteeringRange, Mode=OneWay}" ValueChanged="Range_Changed" VerticalAlignment="Center"/>
+                       ToolTip="Effective rotation. Below the wheel’s reported minimum, TrueAxis scales steering input."/>
+            <Slider x:Name="RangeSlider" Grid.Column="1" Minimum="10" Maximum="{Binding MaxSteeringRange}" TickFrequency="1" IsSnapToTickEnabled="True"
+                    SmallChange="1" LargeChange="90" Value="{Binding SteeringRange, Mode=OneWay}" ValueChanged="Range_Changed" VerticalAlignment="Center"/>
             <TextBlock Grid.Column="2" Style="{StaticResource Value}" HorizontalAlignment="Right"
                        Text="{Binding SteeringRange, StringFormat={}{0}°}"/>
         </Grid>

@@ -22,6 +22,14 @@
         <Button Style="{StaticResource Row}" Content="Neutral hold" Tag="{Binding NeutralButtonLabel}" Click="Neutral_Click"/>
         <Border Style="{StaticResource Line}"/>
         <Button Style="{StaticResource Row}" Content="Steering limit" Tag="{Binding SteeringLimitSummary}" Click="Limit_Click"/>
+        <Border Style="{StaticResource Line}"/>
+        <Button x:Name="HideRow" Style="{StaticResource Row}" Content="HidHide" Tag="Wheel visibility" Click="Hide_Click"/>
+        <Border x:Name="HidePanel" Style="{StaticResource Card}" Margin="28,6,28,8" Padding="12" Visibility="Collapsed">
+            <StackPanel>
+                <TextBlock x:Name="HideText" Style="{StaticResource T.Body}" TextWrapping="Wrap" TextTrimming="None"/>
+                <Button x:Name="HideAction" Style="{StaticResource Btn}" HorizontalAlignment="Left" Margin="0,10,0,0" Click="HideAction_Click"/>
+            </StackPanel>
+        </Border>
 
         <Border Style="{StaticResource Line}" Margin="0,14,0,16"/>
 

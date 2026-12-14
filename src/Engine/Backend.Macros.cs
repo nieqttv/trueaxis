@@ -390,8 +390,8 @@ public sealed partial class Backend
     void RecordFrame()
     {
         var joy = _recordJoy;
-        if (joy == null) return;
-        var (axes, buttons) = joy.Snapshot();
+        if (joy is not { Attached: true }) return;
+        var (axes, buttons) = joy.Snapshot(_config);
         var elapsed = _recordClock.Elapsed.TotalSeconds;
         lock (_recordGate)
         {

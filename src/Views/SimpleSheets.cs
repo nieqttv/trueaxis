@@ -2,6 +2,7 @@ using System;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using TrueAxis.Engine;
 
 namespace TrueAxis.Views;
 
@@ -62,6 +63,7 @@ public partial class VigemSheet : Sheet
 /// <summary>Capture the button that centers steering while held.</summary>
 public partial class NeutralSheet : Sheet
 {
+    readonly Backend.ButtonCapture _capture = new(B);
     int _captured = -1;
 
     public NeutralSheet()
@@ -72,7 +74,7 @@ public partial class NeutralSheet : Sheet
 
     public override void Frame()
     {
-        var pressed = B.PressedButtons();
+        var pressed = _capture.PressedButtons();
         if (pressed.Count == 0 || pressed[0] == _captured) return;
         _captured = pressed[0];
         Captured.Text = "Captured: " + B.ButtonName(_captured);
@@ -95,6 +97,7 @@ public partial class NeutralSheet : Sheet
 /// <summary>Capture the steering limit button, its maximum and mode.</summary>
 public partial class LimitSheet : Sheet
 {
+    readonly Backend.ButtonCapture _capture = new(B);
     int _captured = -1;
 
     public LimitSheet()
@@ -110,7 +113,7 @@ public partial class LimitSheet : Sheet
 
     public override void Frame()
     {
-        var pressed = B.PressedButtons();
+        var pressed = _capture.PressedButtons();
         if (pressed.Count == 0 || pressed[0] == _captured) return;
         _captured = pressed[0];
         Captured.Text = "Captured: " + B.ButtonName(_captured);

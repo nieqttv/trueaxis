@@ -140,9 +140,14 @@ public sealed partial class Backend
         if (_recording) RecordFrame();
         if (!_emulating || _pad == null) return;
         var joy = _runJoy;
-        if (joy == null || !joy.Attached) return;
+        if (joy == null || !joy.Attached)
+        {
+            _emulating = false;
+            ReleaseOutputs();
+            return;
+        }
         var c = _config;
-        joy.Snapshot(ref _axes, ref _buttons);
+        joy.Snapshot(ref _axes, ref _buttons, c);
         double[]? pedals = null;
         if (_combined)
         {
@@ -168,15 +173,15 @@ public sealed partial class Backend
     /// <summary>Steer 0..1 (rest 0.5), gas, brake and clutch 0..1 for the Drive tab bars. No curve, as in 4.x.</summary>
     public (double Steer, double Gas, double Brake, double Clutch) Preview()
     {
-        if (_joy == null) return (0.5, 0, 0, 0);
-        var (axes, buttons) = _joy.Snapshot();
+        if (_joy is not { Attached: true }) return (0.5, 0, 0, 0);
+        var (axes, buttons) = Snapshot();
         if (axes.Length == 0) return (0.5, 0, 0, 0);
         var c = _config;
         var map = c.Axes;
         var steer = 0.5;
         if (map[0] < axes.Length) steer = (Mapper.Steer(axes[map[0]] * 2 - 1, buttons, c, _toggle, output: false) + 1) / 2;
         var held = Mapper.Held(buttons, c);
-        if (held.Steer != 0) steer = (held.Steer + 1) / 2.0;
+        if (held.Steer != 0) steer = (Mapper.Steer(held.Steer, buttons, c, _toggle, output: false) + 1) / 2;
         double[]? pedals = null;
         if (_slots[_activeSlot].CombinedMode) pedals = _pedalJoy?.Snapshot().Axes ?? Array.Empty<double>();
         return (steer,

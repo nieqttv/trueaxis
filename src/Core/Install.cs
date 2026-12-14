@@ -344,13 +344,16 @@ public static class Install
     /// </summary>
     public static void Uninstall(bool removeData)
     {
+        if (!HidHide.RestoreForUninstall())
+            throw new InvalidOperationException("Wheel may still be hidden. Removal stopped and recovery data kept. Check HidHide, then retry or undo in Setup.");
+
         TryDelete(StartMenuLink);
         TryDelete(DesktopLink);
         AutoStart.Disable();
         try { Registry.CurrentUser.DeleteSubKeyTree(UninstallKey, false); }
         catch { }
         _cleanup = $"rmdir /s /q \"{Dir}\"";
-        if (removeData) _cleanup += $" & rmdir /s /q \"{Paths.Data}\" & rmdir /s /q \"{Paths.Local}\"";
+        if (removeData) _cleanup += $" & rmdir /s /q \"{Paths.Data}\" & if not exist \"{HidHide.Journal}\" rmdir /s /q \"{Paths.Local}\"";
     }
 
     /// <summary>The running exe cannot delete itself; a hidden shell waits a moment for it to exit, then removes the folders.</summary>

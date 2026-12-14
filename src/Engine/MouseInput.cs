@@ -85,6 +85,7 @@ public sealed class MouseInput
     public volatile MouseSettings Settings = new();
     /// <summary>Inputs with a mapping; only these are kept from other apps.</summary>
     public volatile bool[] Bound = new bool[ButtonCount];
+    internal volatile MapConfig? ButtonConfig;
     public volatile int[] PauseButtons = Array.Empty<int>();
     public volatile int[] CenterButtons = Array.Empty<int>();
     /// <summary>A button or key changed; the input thread should read now.</summary>
@@ -240,13 +241,15 @@ public sealed class MouseInput
     }
 
     /// <summary>Steer and the second axis (0..1, rest 0.5) and every button. Input thread, every tick.</summary>
-    internal void Read(double[] axes, bool[] buttons)
+    internal bool Read(double[] axes, bool[] buttons)
     {
         var s = Settings;
         double x, y;
+        bool paused;
         lock (_gate)
         {
-            if (_emulating && _paused)
+            paused = _emulating && _paused;
+            if (paused)
             {
                 x = y = 0;
                 Array.Clear(buttons, 0, buttons.Length);
@@ -285,6 +288,7 @@ public sealed class MouseInput
         axes[0] = (Math.Max(-1, Math.Min(1, x)) + 1) / 2;
         // Pushing the mouse away raises the second axis
         if (axes.Length > 1) axes[1] = (Math.Max(-1, Math.Min(1, -y)) + 1) / 2;
+        return !paused;
     }
 
     // ---- buttons and keys ----
@@ -344,7 +348,7 @@ public sealed class MouseInput
             if (changed && down) _pressedAt[index] = Environment.TickCount;
         }
         var pause = Array.IndexOf(PauseButtons, index) >= 0;
-        if (changed && down && _emulating)
+        if (changed && _emulating && down != (ButtonConfig?.IsInverted(index) == true))
         {
             if (pause)
             {

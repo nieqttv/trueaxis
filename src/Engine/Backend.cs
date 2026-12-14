@@ -313,11 +313,17 @@ public sealed partial class Backend : INotifyPropertyChanged
     void Publish()
     {
         var mouse = MouseSelected;
-        if (mouse) PublishMouse();
+        var toggles = _joy != null && _slots[_activeSlot].InversionToggles.TryGetValue(_joy.Name, out var saved)
+            ? saved : Array.Empty<InversionToggle>();
+        _joy?.SetToggles(toggles);
         _config = new MapConfig
         {
             // The mouse has no pedal axes; gas and brake come from buttons unless an axis is assigned
             Axes = mouse ? new[] { Math.Max(0, _steeringAxis), int.MaxValue, int.MaxValue } : Profiles.Axes(_currentProfile, _steeringAxis),
+            InvertedButtons = InvertedButtons.ToArray(),
+            InversionToggles = toggles,
+            SteeringScale = _lastHardwareRange is int range && _steeringRange > 0 && range > _steeringRange
+                ? (double)range / _steeringRange : 1,
             DeadzoneEnabled = _deadzoneEnabled,
             Deadzone = _deadzone,
             Square = _square,
@@ -334,6 +340,7 @@ public sealed partial class Backend : INotifyPropertyChanged
             Buttons = MapConfig.BuildButtons(_buttonMapping),
             ButtonNames = new Dictionary<string, string>(_buttonMapping),
         };
+        if (mouse) PublishMouse();
     }
 
     public void ToggleTheme()
