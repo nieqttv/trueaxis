@@ -112,6 +112,7 @@ public sealed partial class Backend : INotifyPropertyChanged
     /// <summary>Load everything and start the input thread. The first scan runs after the window has painted.</summary>
     public void Start()
     {
+        SyncHiding();
         Paths.MigrateLegacy();
         _installId = InstallId();
         LoadButtonMapping();

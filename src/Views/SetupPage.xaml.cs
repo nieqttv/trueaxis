@@ -175,30 +175,20 @@ public partial class SetupPage : UserControl
     void HideAction_Click(object sender, RoutedEventArgs e)
     {
         if (HideAction.Tag is not HidHide.Option option) return;
-        if (option.Action == "Get HidHide")
-        {
-            try
-            {
-                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(
-                    "https://github.com/nefarius/HidHide/releases/latest") { UseShellExecute = true });
-            }
-            catch (Win32Exception) { HideText.Text = "Open github.com/nefarius/HidHide/releases in your browser."; }
-            return;
-        }
         ShowHidHide(option);
     }
 
     async void ShowHidHide(HidHide.Option? apply)
     {
-        var joy = _b?.Selected;
+        if (_b == null) return;
         HideRow.IsEnabled = false;
         HideAction.Visibility = Visibility.Collapsed;
         HidePanel.Visibility = Visibility.Visible;
         HideText.Text = "Checking HidHide...";
         try
         {
-            var option = await System.Threading.Tasks.Task.Run(() => HidHide.Check(joy, apply));
-            HideText.Text = (option.Device.Length > 0 ? joy?.Name + "\n" : "") + option.Text;
+            var option = await _b.WheelVisibility(apply);
+            HideText.Text = option.Text;
             HideAction.Content = option.Action;
             HideAction.Tag = option;
             if (option.Action.Length > 0) HideAction.Visibility = Visibility.Visible;

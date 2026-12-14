@@ -57,6 +57,10 @@
                                TextTrimming="CharacterEllipsis" MaxWidth="440"/>
                 </Border>
                 <CheckBox x:Name="Option" Style="{StaticResource Switch}" Margin="0,18,0,0"/>
+                <StackPanel x:Name="WheelOptions" Visibility="Collapsed" Margin="0,12,0,0">
+                    <CheckBox x:Name="HideWheel" Style="{StaticResource Switch}"/>
+                    <TextBlock x:Name="WheelHelp" Foreground="{DynamicResource Text2}" TextWrapping="Wrap" LineHeight="19" Margin="0,6,0,0"/>
+                </StackPanel>
             </StackPanel>
 
             <Grid Grid.Row="3">

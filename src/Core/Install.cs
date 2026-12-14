@@ -353,7 +353,7 @@ public static class Install
         try { Registry.CurrentUser.DeleteSubKeyTree(UninstallKey, false); }
         catch { }
         _cleanup = $"rmdir /s /q \"{Dir}\"";
-        if (removeData) _cleanup += $" & rmdir /s /q \"{Paths.Data}\" & if not exist \"{HidHide.Journal}\" rmdir /s /q \"{Paths.Local}\"";
+        if (removeData) _cleanup += $" & rmdir /s /q \"{Paths.Data}\" & if not exist \"{HidHide.Journal}\" if not exist \"{HidHide.Session}\" rmdir /s /q \"{Paths.Local}\"";
     }
 
     /// <summary>The running exe cannot delete itself; a hidden shell waits a moment for it to exit, then removes the folders.</summary>

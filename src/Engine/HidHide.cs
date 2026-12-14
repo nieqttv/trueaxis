@@ -12,7 +12,7 @@ namespace TrueAxis.Engine;
 
 internal sealed class HidHide
 {
-    internal record Option(string Text, string Action = "", string Device = "");
+    internal record Option(string Text, string Action = "");
 
     // Shared/HidHideIoctlContract.h: device 0x8001, FILE_READ_DATA, functions 2048 through 2054.
     const uint Apps = 0x80016000, Devices = Apps + 8, Active = Apps + 16, Inverse = Apps + 24;
@@ -25,52 +25,74 @@ internal sealed class HidHide
         this.journal = journal;
     }
 
-    internal static Option Check(Joy? selected, Option? apply)
+    internal static string Journal => Path.Combine(Paths.Local, "hidhide.undo");
+    internal static string Session => Path.Combine(Paths.Local, "hidhide.session");
+    static string Preference => Path.Combine(Paths.Local, "hidhide.auto");
+
+    internal static void SetAutomatic(bool enabled)
     {
-        using var driver = Open(@"\\.\HidHide", 0x80000000);
-        if (driver.IsInvalid)
+        if (enabled)
         {
-            var error = Marshal.GetLastWin32Error();
-            if (error == 2 || error == 3)
-                return new("Install HidHide from its official releases, then restart Windows.", "Get HidHide");
-            throw new InvalidOperationException("Close HidHide Configuration Client and try again.");
+            Directory.CreateDirectory(Paths.Local);
+            File.WriteAllText(Preference, "1");
         }
+        else File.Delete(Preference);
+    }
 
-        var hide = new HidHide((code, data) => Control(driver, code, data), Journal);
-        if (File.Exists(hide.journal))
+    internal static Option Check(Joy? selected, Option? apply, bool running)
+    {
+        if (apply?.Action == "Undo hiding" && !Restore(Journal))
+            throw new InvalidOperationException("Close HidHide Configuration Client and retry undo.");
+        if (File.Exists(Journal))
+            return new("TrueAxis previously hid a wheel permanently. Undo this before using automatic hiding.", "Undo hiding");
+        if (apply?.Action == "Turn off") SetAutomatic(false);
+        bool enabled = File.Exists(Preference);
+        if ((!running || !enabled) && !Restore(Session))
+            return new("Wheel may still be hidden. Close HidHide Configuration Client and retry.", "Retry");
+        if (enabled)
+            return new("TrueAxis hides the selected USB wheel from other apps during emulation. Allowed apps can still read it.", "Turn off");
+        using (var driver = Open(@"\\.\HidHide", 0x80000000))
         {
-            if (apply?.Action != "Undo hiding")
-                return new("TrueAxis saved a HidHide change for " + hide.ReadUndo()[0] + ". You can undo it even while disconnected.", "Undo hiding");
-            hide.Undo();
-            return new("HidHide changes undone. Restart affected games.");
+            if (driver.IsInvalid)
+                return new("Run TrueAxis setup to install HidHide, then restart Windows. If installed, close HidHide Configuration Client.");
         }
+        if (apply?.Action != "Turn on")
+            return new("Hide the selected USB wheel from other apps during emulation. The virtual controller stays visible.", "Turn on");
+        SetAutomatic(true);
+        if (running) Sync(selected);
+        return new("Automatic wheel hiding is on. Restart affected games.", "Turn off");
+    }
 
+    internal static void Sync(Joy? selected)
+    {
+        if (!Restore(Session)) throw new InvalidOperationException("Wheel may still be hidden. Retry in Setup.");
+        if (selected == null || selected.Virtual || !File.Exists(Preference) || File.Exists(Journal)) return;
         var path = WheelPath(selected);
         var id = UsbInstance(path);
-        if (id == null) return new("Select a connected USB wheel with a Windows HID path.");
-        if (apply != null && apply.Device != id) return new("The selected wheel changed. Check again.");
+        if (id == null) return;
+        using var driver = Open(@"\\.\HidHide", 0x80000000);
+        if (driver.IsInvalid) throw new InvalidOperationException("HidHide unavailable. Close its client or restart Windows.");
+        var hide = new HidHide((code, data) => Control(driver, code, data), Session);
         var image = new StringBuilder(32768);
         int size = image.Capacity;
         if (!QueryFullProcessImageName(new IntPtr(-1), 1, image, ref size)) throw new Win32Exception();
-        if (apply?.Action == "Hide wheel" && !hide.Flag(Active))
-            return new("HidHide was turned off. Reopen this panel to review the change.");
-        return hide.Configure(id, image.ToString(), apply != null, () =>
+        hide.Configure(id, image.ToString(), () =>
         {
             using var wheel = Open(path, 0x80000000);
             if (wheel.IsInvalid) throw new InvalidOperationException("TrueAxis could not reopen the wheel.");
         });
     }
 
-    internal static string Journal => Path.Combine(Paths.Local, "hidhide.undo");
+    internal static bool RestoreForUninstall() => Restore(Session) && Restore(Journal);
 
-    internal static bool RestoreForUninstall()
+    static bool Restore(string file)
     {
-        if (!File.Exists(Journal)) return true;
+        if (!File.Exists(file)) return true;
         using var driver = Open(@"\\.\HidHide", 0x80000000);
         if (driver.IsInvalid) return false;
         try
         {
-            new HidHide((code, data) => Control(driver, code, data), Journal).Undo();
+            new HidHide((code, data) => Control(driver, code, data), file).Undo();
             return true;
         }
         catch (Exception ex) when (ex is Win32Exception || ex is IOException || ex is InvalidDataException ||
@@ -99,21 +121,22 @@ internal sealed class HidHide
         return data;
     }
 
-    internal Option Configure(string id, string image, bool apply, Action verify)
+    internal void Configure(string id, string image, Action verify)
     {
-        if (Flag(Inverse)) return new("HidHide uses inverse mode. Manage this wheel in HidHide Configuration Client.");
+        if (Flag(Inverse)) throw new InvalidOperationException("HidHide uses inverse mode. Manage this wheel in HidHide Configuration Client.");
         var devices = List(Devices);
-        if (Contains(devices, id)) return new("This wheel is already listed in HidHide. Manage it there.");
+        if (Contains(devices, id)) throw new InvalidOperationException("This wheel is already listed in HidHide. Manage it there.");
         bool enable = !Flag(Active);
         if (enable && devices.Count > 0)
-            return new("Enabling HidHide would hide other devices. Review them in HidHide Configuration Client.");
+            throw new InvalidOperationException("Enabling HidHide would hide other devices. Review them in HidHide Configuration Client.");
         var apps = List(Apps);
         bool add = !Contains(apps, image);
-        if (!apply) return new("HidHide will hide this wheel system-wide, even after TrueAxis exits. Allowed apps, including TrueAxis, can still read it. Games can use the virtual controller. Undo here before uninstalling.",
-            enable ? "Enable and hide" : "Hide wheel", id);
+        if (add && devices.Count > 0)
+            throw new InvalidOperationException("Wheel left visible. Allowing TrueAxis would expose other hidden devices.");
 
         Directory.CreateDirectory(Path.GetDirectoryName(journal)!);
-        using (var file = new FileStream(journal, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+        var pending = journal + ".tmp";
+        using (var file = new FileStream(pending, FileMode.Create, FileAccess.Write, FileShare.None))
         {
             using var writer = new StreamWriter(file);
             writer.WriteLine(id);
@@ -122,13 +145,13 @@ internal sealed class HidHide
             writer.Flush();
             file.Flush(true);
         }
+        File.Move(pending, journal);
         try
         {
             if (add) Write(Apps, apps, image);
             Write(Devices, devices, id);
             if (enable) SetActive(true);
             verify();
-            return new("Wheel hidden system-wide. Restart affected games. Undo here before uninstalling.", "Undo hiding");
         }
         catch
         {
@@ -190,9 +213,9 @@ internal sealed class HidHide
         if (joy == null || joy.Virtual || !InputHub.Instance.Ready) return "";
         return InputHub.Instance.Invoke(() =>
         {
-            if (!joy.Attached || joy.Handle == IntPtr.Zero ||
-                (SDL_JoystickGetType(joy.Handle) != 2 && joy.Name.IndexOf("wheel", StringComparison.OrdinalIgnoreCase) < 0))
-                return "";
+            if (!joy.Attached || joy.Handle == IntPtr.Zero) return "";
+            int type = SDL_JoystickGetType(joy.Handle);
+            if (type != 2 && (type != 0 || joy.Name.IndexOf("wheel", StringComparison.OrdinalIgnoreCase) < 0)) return "";
             return Marshal.PtrToStringAnsi(SDL_JoystickPath(joy.Handle)) ?? "";
         });
     }

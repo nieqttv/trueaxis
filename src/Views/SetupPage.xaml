@@ -23,7 +23,7 @@
         <Border Style="{StaticResource Line}"/>
         <Button Style="{StaticResource Row}" Content="Steering limit" Tag="{Binding SteeringLimitSummary}" Click="Limit_Click"/>
         <Border Style="{StaticResource Line}"/>
-        <Button x:Name="HideRow" Style="{StaticResource Row}" Content="HidHide" Tag="Wheel visibility" Click="Hide_Click"/>
+        <Button x:Name="HideRow" Style="{StaticResource Row}" Content="HidHide" Tag="Automatic wheel hiding" Click="Hide_Click"/>
         <Border x:Name="HidePanel" Style="{StaticResource Card}" Margin="28,6,28,8" Padding="12" Visibility="Collapsed">
             <StackPanel>
                 <TextBlock x:Name="HideText" Style="{StaticResource T.Body}" TextWrapping="Wrap" TextTrimming="None"/>

@@ -55,7 +55,7 @@ public partial class SetupWindow : Window
         if (installed == null)
         {
             Heading.Text = "Install TrueAxis";
-            Body.Text = "TrueAxis installs for your account only, so no admin rights are needed. It adds itself to the Start menu and keeps itself up to date.";
+            Body.Text = "TrueAxis installs for your account and adds a Start menu shortcut.";
             PrimaryButton.Content = "Install";
         }
         else
@@ -71,6 +71,13 @@ public partial class SetupWindow : Window
         }
         Option.Content = "Desktop shortcut";
         Option.IsChecked = installed == null || Install.HasDesktopShortcut;
+        if (!HidHideSetup.Installed)
+        {
+            Height = 428;
+            WheelOptions.Visibility = Visibility.Visible;
+            HideWheel.Content = "Install HidHide and enable wheel hiding";
+            WheelHelp.Text = "Hide the selected USB wheel from other apps during emulation. The virtual controller stays visible. Requires admin approval and a restart.";
+        }
     }
 
     void ShowUninstall()
@@ -92,6 +99,7 @@ public partial class SetupWindow : Window
             return;
         }
 
+        HideWheel.IsEnabled = false;
         PrimaryButton.IsEnabled = SecondaryButton.IsEnabled = CloseButton.IsEnabled = Option.IsEnabled = false;
         try
         {
@@ -108,10 +116,19 @@ public partial class SetupWindow : Window
             void Report(double f) => Dispatcher.BeginInvoke(new Action(() => BarFill.Width = Bar.ActualWidth * f));
             await Task.Run(() => Install.Run(Install.Dir, desktop, keepDesktop: false, Report));
             BarFill.Width = Bar.ActualWidth;
-            Finish("TrueAxis is ready", "Find it in the Start menu. It updates itself, and you can remove it from Settings, Apps.", "Open TrueAxis");
+            var message = "Find it in the Start menu. It updates itself, and you can remove it from Settings, Apps.";
+            if (HideWheel.IsChecked == true)
+            {
+                Heading.Text = "Setting up HidHide";
+                Body.Text = "Downloading and verifying the driver. Approve the Windows prompt to install it.";
+                WheelOptions.Visibility = Visibility.Collapsed;
+                message = await Task.Run(HidHideSetup.Run);
+            }
+            Finish("TrueAxis is ready", message, "Open TrueAxis");
         }
         catch (Exception ex)
         {
+            HideWheel.IsEnabled = true;
             Heading.Text = "Something went wrong";
             Body.Text = ex.Message;
             Fade(Bar, 0);
@@ -125,6 +142,7 @@ public partial class SetupWindow : Window
         _done = true;
         Heading.Text = heading;
         Body.Text = body;
+        WheelOptions.Visibility = Visibility.Collapsed;
         Fade(Option, 0);
         Option.IsHitTestVisible = false;
         Fade(Bar, 0);

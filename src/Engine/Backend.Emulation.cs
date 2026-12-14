@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using TrueAxis.Core;
 
 namespace TrueAxis.Engine;
@@ -20,6 +21,31 @@ public sealed partial class Backend
     double[] _pedalAxes = Array.Empty<double>();
 
     public bool VigemInstalled { get; private set; } = true;
+
+    // Queue driver changes in UI order, including rapid stop/start and device switches.
+    Task _hiding = Task.CompletedTask;
+
+    internal Task<HidHide.Option> WheelVisibility(HidHide.Option? apply)
+    {
+        var joy = _joy;
+        var running = _running;
+        var check = _hiding.ContinueWith(_ => HidHide.Check(joy, apply, running), TaskScheduler.Default);
+        _hiding = check;
+        return check;
+    }
+
+    void SyncHiding(Joy? joy = null)
+    {
+        _hiding = _hiding.ContinueWith(_ =>
+        {
+            try { HidHide.Sync(joy); }
+            catch (Exception ex)
+            {
+                Log.Write("[HIDHIDE] " + ex.Message);
+                Status(ex is InvalidOperationException ? ex.Message : "Check wheel visibility in Setup.", Tone.Warning);
+            }
+        }, TaskScheduler.Default);
+    }
 
     public void ToggleMapping()
     {
@@ -78,6 +104,7 @@ public sealed partial class Backend
         });
         if (joy.Virtual) MouseInput.Instance.SetEmulating(true);
         InputHub.Instance.Active = true;
+        SyncHiding(joy);
         Notify(nameof(Running));
         if (joy.Virtual && MousePauseKey != "Not set") Status($"Active: {MousePauseKey} pauses", Tone.Success);
         else Status("Active: Emulating controller", Tone.Success);
@@ -90,6 +117,7 @@ public sealed partial class Backend
     {
         if (!_running) return;
         _running = false;
+        SyncHiding();
         MouseInput.Instance.SetEmulating(false);
         InputHub.Instance.Invoke(() =>
         {
@@ -129,6 +157,8 @@ public sealed partial class Backend
         try { SaveAll(); }
         catch { }
         if (_running) StopMapping(quiet: true);
+        else SyncHiding();
+        _hiding.GetAwaiter().GetResult();
         try { _pad?.Dispose(); }
         catch { }
         _pad = null;

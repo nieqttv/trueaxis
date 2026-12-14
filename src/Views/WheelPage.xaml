@@ -21,22 +21,22 @@
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="130"/>
                 <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="70"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="50"/>
             </Grid.ColumnDefinitions>
             <TextBlock Text="Steering range" Style="{StaticResource RowLabel}"
                        ToolTip="Effective rotation. Below the wheel’s reported minimum, TrueAxis scales steering input."/>
             <Slider x:Name="RangeSlider" Grid.Column="1" Minimum="10" Maximum="{Binding MaxSteeringRange}" TickFrequency="1" IsSnapToTickEnabled="True"
                     SmallChange="1" LargeChange="90" Value="{Binding SteeringRange, Mode=OneWay}" ValueChanged="Range_Changed" VerticalAlignment="Center"/>
-            <TextBlock Grid.Column="2" Style="{StaticResource Value}" HorizontalAlignment="Right"
+            <Button Grid.Column="2" Style="{StaticResource IconBtn.Small}" Margin="6,0,0,0" Click="HardwareTest_Click"
+                    ToolTip="Test hardware" AutomationProperties.Name="Test hardware">
+                <Path Style="{StaticResource Ico}" Data="{StaticResource I.Gauge}"/>
+            </Button>
+            <TextBlock Grid.Column="3" Style="{StaticResource Value}" HorizontalAlignment="Right"
                        Text="{Binding SteeringRange, StringFormat={}{0}°}"/>
         </Grid>
 
         <WrapPanel x:Name="Presets" Margin="28,10,28,0"/>
-
-        <TextBlock x:Name="RangeHint" Style="{StaticResource T.Muted}" Margin="28,10,28,0" TextWrapping="Wrap"/>
-
-        <Button Style="{StaticResource Btn}" Content="Hardware test" HorizontalAlignment="Left" Margin="28,14,0,0" Click="HardwareTest_Click"
-                ToolTip="Check that the real wheel lock changes"/>
 
         <StackPanel x:Name="SpringPanel">
             <Border Style="{StaticResource Line}" Margin="0,18,0,16"/>

@@ -209,7 +209,7 @@ public sealed partial class Backend
         SyncTrackmaniaLights();
         // A result for an older device or setting must not overwrite the current one
         if (r.Id != _hardwareRequest || r.Hint != LogitechHint()) return;
-        SetAppliedRange(r.RangeOk ? r.Applied : null);
+        SetAppliedRange(r.RangeOk || r.Vendor == "moza" ? r.Applied : null);
         if (!r.ShowStatus) return;
         if (r.RangeOk || r.SpringOk) Status("Wheel hardware settings refreshed", Tone.Success);
         else Status("Hardware controls unavailable for this device. Pedal and button mapping still work.", Tone.Warning);
@@ -424,7 +424,7 @@ public sealed partial class Backend
             else if (vendor == "moza")
             {
                 ok = Wheel.SetMozaRange(target);
-                applied = ok ? Wheel.MozaApplied : null;
+                applied = Wheel.MozaApplied;
                 status = ok ? $"Range command sent: {applied} deg" : Wheel.MozaStatus.Length > 0 ? Wheel.MozaStatus : "MOZA hardware steering range command failed";
             }
             else

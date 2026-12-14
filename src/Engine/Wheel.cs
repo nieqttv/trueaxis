@@ -699,12 +699,14 @@ public static class Wheel
 
     static bool SetMozaSerial(int degrees) => OnMozaPort((p, name) =>
     {
-        var half = degrees / 2;
-        MozaSet(p, BaseMaxAngle, half);
+        // Serial angles are whole degrees per side. Round up so mapping can cover the requested travel.
+        var half = (degrees + 1) / 2;
+        var game = MozaSet(p, BaseMaxAngle, half) * 2;
         var limit = MozaSet(p, BaseLimit, half) * 2;
-        MozaApplied = limit;
-        MozaStatus = limit == half * 2 ? $"MOZA range set to {limit} degrees on {name}" : $"MOZA range mismatch: requested {half * 2}, readback {limit}";
-        return limit == half * 2;
+        MozaApplied = game > 0 ? game : limit > 0 ? limit : null;
+        var ok = limit == half * 2 && (game == null || game == limit);
+        MozaStatus = ok ? $"MOZA range set to {limit} degrees on {name}" : $"MOZA range mismatch: requested {degrees}, readback {limit}/{game}";
+        return ok;
     });
 
     static readonly byte[] RimLightMode = { 4 };
@@ -821,7 +823,7 @@ public static class Wheel
     public static bool SetMozaRange(int degrees)
     {
         MozaApplied = null;
-        var target = Math.Max(90, Math.Min(2000, degrees));
+        var target = Math.Max(10, Math.Min(2000, degrees));
         // The SDK only works while Pit House runs, and then Pit House holds the serial port
         if (SetMozaSerial(target)) return true;
         if (MozaApplied != null) return false;
@@ -833,28 +835,27 @@ public static class Wheel
         try
         {
             var err = _setAngle!(target, target);
+            if (err == 0) Thread.Sleep(50);
+            _getAngle!(out var limit, out var game, out var readErr);
+            if (readErr == 0)
+                MozaApplied = game > 0 ? game : limit > 0 ? limit : null;
             if (err != 0)
             {
                 MozaStatus = "MOZA SDK set range failed: " + MozaError(err);
                 return false;
             }
-            Thread.Sleep(50);
-            _getAngle!(out var limit, out var game, out var readErr);
-            MozaApplied = target;
-            if (readErr == 0 && limit != 0)
+            if (MozaApplied == null)
             {
-                MozaApplied = limit;
-                if (Math.Abs(limit - target) > 5)
-                {
-                    MozaStatus = $"MOZA SDK range mismatch: requested {target} degrees, readback {limit}/{game}";
-                    return false;
-                }
-                MozaStatus = $"MOZA hardware range command accepted: {target} degrees (readback {limit}/{game})";
-            }
-            else
-            {
+                MozaApplied = target;
                 MozaStatus = $"MOZA hardware range command accepted: {target} degrees (readback unavailable: {MozaError(readErr)})";
+                return true;
             }
+            if (MozaApplied != target || (limit > 0 && limit != target))
+            {
+                MozaStatus = $"MOZA SDK range mismatch: requested {target} degrees, readback {limit}/{game}";
+                return false;
+            }
+            MozaStatus = $"MOZA hardware range command accepted: {target} degrees (readback {limit}/{game})";
             return true;
         }
         catch (Exception e)

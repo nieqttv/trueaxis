@@ -10,7 +10,7 @@ namespace TrueAxis.Views;
 
 public partial class WheelPage : UserControl
 {
-    static readonly int[] PresetValues = { 270, 360, 540, 720, 900, 1080 };
+    static readonly int[] PresetValues = { 75, 90, 270, 360, 540, 720, 900, 1080 };
     Backend? _b;
 
     public WheelPage()
@@ -53,11 +53,6 @@ public partial class WheelPage : UserControl
         if (_b == null) return;
         var deg = _b.SteeringRange;
         foreach (RadioButton chip in Presets.Children) chip.IsChecked = (int)chip.Tag == deg;
-        RangeHint.Text = deg <= 270 ? "Tight range - very responsive, good for arcade racing"
-            : deg <= 540 ? "Medium range - balanced feel for most games"
-            : deg <= 900 ? "Full range - realistic sim racing feel"
-            : deg <= 1080 ? "Extended range - requires matching wheel hardware support"
-            : "Direct drive range - requires vendor hardware support";
         SpringPanel.Visibility = _b.HardwareCapable ? Visibility.Visible : Visibility.Collapsed;
         SpringHint.Visibility = _b.CenterSpring > 0 ? Visibility.Visible : Visibility.Collapsed;
         foreach (var panel in new[] { ForcePanel, LightsPanel })
